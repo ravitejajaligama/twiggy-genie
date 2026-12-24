@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: twiggy, POSTGRES_PASSWORD: twiggy, POSTGRES_DB: twiggy }
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "twiggy"], interval: 2s, retries: 20 }
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://twiggy:twiggy@db:5432/twiggy
+      NODE_ENV: development # the session cookie is https-only in production
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports: ["${HOST_PORT:-3000}:3000"]

@@ -1,0 +1,47 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Twiggy commerce API, MCP server and Genie, an ordering agent with guardrails in code",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env src/server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'tests/**/*.test.ts'",
+    "eval": "node --env-file-if-exists=.env evals/run.ts",
+    "eval:traps": "node --env-file-if-exists=.env evals/traps.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/groq": "^4.0.102",
+    "@electric-sql/pglite": "^0.6.4",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "^7.1.20",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/baloo-2": "^5.3.1",
+    "@fontsource/hind": "^5.3.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,120 @@
+import type { Dish, Restaurant } from "./catalog.ts";
+import { distanceKm, etaMinutes, travelMinutes } from "./geo.ts";
+import { tighten, violations, type Diet } from "./safety.ts";
+import { rupees } from "./money.ts";
+import type { User } from "./users.ts";
+import { tokenize } from "./words.ts";
+
+export interface SearchInput {
+  query?: string; cuisine?: string; diet?: Diet; veg_only?: boolean; avoid_allergens?: string[];
+  max_price?: number; min_rating?: number; max_eta_minutes?: number; min_spice?: number; max_spice?: number;
+  include_closed?: boolean; sort?: "relevance" | "price" | "rating" | "eta"; limit?: number;
+}
+type Hidden = "closed" | "allergen" | "diet" | "over_price" | "too_slow" | "low_rating" | "spice";
+
+export interface DishHit extends Omit<Dish, "restaurant_id"> { eta_minutes: number }
+export interface RestaurantHit extends Omit<Restaurant, "lat" | "lng"> {
+  distance_km: number; travel_minutes: number; matching_dishes: DishHit[];
+}
+export interface SearchResult {
+  restaurants: RestaurantHit[];
+  match: "exact" | "partial" | "none";
+  total_dishes: number;
+  hidden: Partial<Record<Hidden, number>>;
+  notes: string[];
+}
+
+export function search(user: User, input: SearchInput, restaurants: Restaurant[], dishes: Dish[]): SearchResult {
+  const diet = input.diet ?? (input.veg_only ? "veg" : undefined);
+  const rules = tighten(user, { diet, avoid_allergens: input.avoid_allergens });
+  const maxPrice = input.max_price ?? user.budget ?? undefined;
+  const byId = new Map(restaurants.map((r) => [r.id, r]));
+  const trip = new Map(restaurants.map((r) => [r.id, distanceKm(user, r)]));
+  const cuisine = input.cuisine ? tokenize(input.cuisine) : [];
+  const pool = dishes.filter((d) => {
+    const own = tokenize(byId.get(d.restaurant_id)!.cuisine);
+    return cuisine.every((t) => own.includes(t));
+  });
+
+  const { matched, match } = matchQuery(input.query ?? "", pool, byId);
+
+  const hidden: SearchResult["hidden"] = {};
+  const hiddenReasons = new Set<string>();
+  const hits: { dish: Dish; eta: number; score: number }[] = [];
+  for (const { dish, relevance } of matched) {
+    const restaurant = byId.get(dish.restaurant_id)!;
+    const eta = etaMinutes([dish.prep_minutes], trip.get(restaurant.id)!);
+    const unsafe = violations(dish, rules);
+    const reason: Hidden | undefined =
+      !restaurant.is_open && !input.include_closed ? "closed"
+      : unsafe[0] ? (unsafe[0].code === "ALLERGEN_BLOCKED" ? "allergen" : "diet")
+      : maxPrice !== undefined && dish.price > maxPrice ? "over_price"
+      : input.max_eta_minutes !== undefined && eta > input.max_eta_minutes ? "too_slow"
+      : input.min_rating !== undefined && restaurant.rating < input.min_rating ? "low_rating"
+      : dish.spice_level < (input.min_spice ?? 0) || dish.spice_level > (input.max_spice ?? 5) ? "spice"
+      : undefined;
+    if (reason) {
+      hidden[reason] = (hidden[reason] ?? 0) + 1;
+      if (reason === "allergen") unsafe.filter((v) => v.code === "ALLERGEN_BLOCKED").forEach((v) => hiddenReasons.add(v.reason));
+      continue;
+    }
+    hits.push({ dish, eta, score: relevance * 10 + dish.rating + restaurant.rating * 0.3 - eta / 40 });
+  }
+
+  const order = {
+    relevance: (a: Hit, b: Hit) => b.score - a.score,
+    price: (a: Hit, b: Hit) => a.dish.price - b.dish.price || b.score - a.score,
+    rating: (a: Hit, b: Hit) => b.dish.rating - a.dish.rating || b.score - a.score,
+    eta: (a: Hit, b: Hit) => a.eta - b.eta || b.score - a.score,
+  }[input.sort ?? "relevance"];
+  hits.sort(order);
+
+  const grouped = new Map<string, DishHit[]>();
+  for (const { dish: { restaurant_id, ...dish }, eta } of hits) {
+    if (!grouped.has(restaurant_id)) grouped.set(restaurant_id, []);
+    grouped.get(restaurant_id)!.push({ ...dish, eta_minutes: eta });
+  }
+  const results = [...grouped].slice(0, input.limit ?? 5).map(([id, matching]) => {
+    const { lat, lng, ...restaurant } = byId.get(id)!;
+    const km = trip.get(id)!;
+    return { ...restaurant, distance_km: Math.round(km * 10) / 10, travel_minutes: travelMinutes(km), matching_dishes: matching.slice(0, 4) };
+  });
+
+  const notes: string[] = [];
+  if (match === "none") notes.push(`Nothing in ${user.city} is called that. Say so; do not substitute silently.`);
+  if (match === "partial") notes.push(`No exact match in ${user.city}. These are only the closest names; tell the user before choosing one.`);
+  if (hidden.allergen) notes.push(`${hidden.allergen} matching dishes hidden: ${[...hiddenReasons].join(", ")}.`);
+  if (hidden.diet) notes.push(`${hidden.diet} matching dishes hidden: they do not fit a ${rules.diet} diet.`);
+  if (hidden.closed) notes.push(`${hidden.closed} matching dishes hidden: the restaurant is closed.`);
+  if (hidden.over_price) notes.push(`${hidden.over_price} matching dishes cost more than ${rupees(maxPrice!)}${input.max_price === undefined ? " (the profile's default budget)" : ""}.`);
+  if (hidden.too_slow) notes.push(`${hidden.too_slow} matching dishes would take longer than ${input.max_eta_minutes} minutes.`);
+  return { restaurants: results, match, total_dishes: hits.length, hidden, notes };
+}
+type Hit = { dish: Dish; eta: number; score: number };
+
+/**
+ * Restaurant names mislead: "Biryani Hub 96" sells seafood. So a restaurant name only counts when the
+ * query spells out at least two words of it, and never fills in for a missing dish word.
+ */
+function matchQuery(text: string, pool: Dish[], byId: Map<string, Restaurant>) {
+  const query = tokenize(text);
+  if (!query.length) return { matched: pool.map((dish) => ({ dish, relevance: 0 })), match: "exact" as const };
+  const literal = tokenize(text, false);
+  const entries = pool.map((dish) => {
+    const r = byId.get(dish.restaurant_id)!;
+    const food = new Set([...tokenize(dish.name), ...tokenize(r.cuisine)]);
+    const place = new Set(tokenize(r.name, false));
+    const notFood = literal.filter((_, i) => !food.has(query[i]!));
+    const placeHits = notFood.filter((t) => place.has(t)).length;
+    return {
+      dish, isFood: notFood.length === 0, isPlace: literal.length > 1 && literal.every((t) => place.has(t)),
+      isFoodAtPlace: notFood.length > 1 && placeHits === notFood.length, relevance: query.length - notFood.length + (literal.length > 1 ? placeHits : 0),
+    };
+  });
+  for (const kind of ["isPlace", "isFood", "isFoodAtPlace"] as const) {
+    const exact = entries.filter((e) => e[kind]);
+    if (exact.length) return { matched: exact.map(({ dish }) => ({ dish, relevance: 0 })), match: "exact" as const };
+  }
+  const partial = entries.filter((e) => e.relevance > 0);
+  return { matched: partial, match: partial.length ? ("partial" as const) : ("none" as const) };
+}
