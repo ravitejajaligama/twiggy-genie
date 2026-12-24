@@ -7,7 +7,7 @@ import type { LanguageModel } from "ai";
 export interface Llm { model: LanguageModel; name: string; costUsd(inputTokens: number, outputTokens: number): number | null }
 
 const PROVIDERS = [
-  { key: "GEMINI_API_KEY", id: "gemini", fallback: "gemini-3.8-flash", create: (apiKey: string, m: string): LanguageModel => createGoogle({ apiKey })(m) },
+  { key: "GEMINI_API_KEY", id: "gemini", fallback: "gemini-3.5-flash-lite", create: (apiKey: string, m: string): LanguageModel => createGoogle({ apiKey })(m) },
   { key: "GROQ_API_KEY", id: "groq", fallback: "openai/gpt-oss-120b", create: (apiKey: string, m: string): LanguageModel => createGroq({ apiKey })(m) },
   { key: "OPENROUTER_API_KEY", id: "openrouter", fallback: "openai/gpt-oss-120b", create: (apiKey: string, m: string): LanguageModel => createOpenRouter({ apiKey })(m) },
   { key: "ANTHROPIC_API_KEY", id: "anthropic", fallback: "claude-haiku-5-5", create: (apiKey: string, m: string): LanguageModel => createAnthropic({ apiKey })(m) },

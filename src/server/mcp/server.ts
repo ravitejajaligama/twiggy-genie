@@ -93,6 +93,8 @@ export function createMcpServer(db: Db, userId: string): McpServer {
         closed: z.int().optional(), allergen: z.int().optional(), diet: z.int().optional(), over_price: z.int().optional(),
         too_slow: z.int().optional(), low_rating: z.int().optional(), spice: z.int().optional(),
       }),
+      alternatives: z.array(z.object({ dish_id: z.string(), name: z.string(), price: z.int(), spice_level: z.int(), eta_minutes: z.int(), restaurant: z.string() }))
+        .describe("Real dishes that fit all limits, filled only when nothing asked for does"),
       notes: z.array(z.string()),
     },
     annotations: read,

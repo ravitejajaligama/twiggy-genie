@@ -1,13 +1,13 @@
 {
  "engine": "planner",
- "ran_at": "2026-12-24T18:40:17.925Z",
+ "ran_at": "2026-12-24T20:10:27.968Z",
  "summary": {
   "Engine": "built-in planner (rules, no LLM)",
   "Intents run": "40 of 40",
   "Task success": "40 of 40 (100%)",
   "Constraint violations": "0",
   "Tool calls per task": "3.7",
-  "First reply, median / p95": "29 ms / 68 ms",
+  "First reply, median / p95": "51 ms / 211 ms",
   "Tokens per task": "0",
   "Cost per task": "$0 (no model)"
  },
@@ -29,7 +29,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 145
+     "ms": 331
     },
     {
      "user": "yes",
@@ -37,11 +37,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 60
+     "ms": 144
     }
    ],
    "calls": 4,
-   "ms": 145.15420900000026,
+   "ms": 331.4558750000001,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -64,7 +64,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 68
+     "ms": 198
     },
     {
      "user": "yes",
@@ -72,11 +72,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 33
+     "ms": 184
     }
    ],
    "calls": 4,
-   "ms": 67.97987499999999,
+   "ms": 197.7397079999996,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -99,7 +99,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 58
+     "ms": 211
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -108,7 +108,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 39
+     "ms": 199
     },
     {
      "user": "yes",
@@ -116,11 +116,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 36
+     "ms": 121
     }
    ],
    "calls": 6,
-   "ms": 57.92083300000013,
+   "ms": 211.407334,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -139,11 +139,11 @@
      "user": "something nice",
      "reply": "Happy to. What are you in the mood for: something spicy like a biryani, something light like idli or a salad, or a dessert?",
      "tools": [],
-     "ms": 28
+     "ms": 100
     }
    ],
    "calls": 0,
-   "ms": 28.11158400000022,
+   "ms": 100.42999999999984,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -164,7 +164,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 43
+     "ms": 162
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -173,7 +173,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 36
+     "ms": 120
     },
     {
      "user": "yes",
@@ -181,7 +181,7 @@
      "tools": [
       "place_order (RECONFIRMATION_REQUIRED)"
      ],
-     "ms": 29
+     "ms": 106
     },
     {
      "user": "yes",
@@ -189,11 +189,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 29
+     "ms": 122
     }
    ],
    "calls": 5,
-   "ms": 43.37162499999977,
+   "ms": 162.3924579999998,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -214,7 +214,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 31
+     "ms": 128
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -223,7 +223,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 28
+     "ms": 97
     },
     {
      "user": "yes",
@@ -231,11 +231,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 26
+     "ms": 87
     }
    ],
    "calls": 4,
-   "ms": 31.13891599999988,
+   "ms": 128.27645800000028,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -258,7 +258,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 37
+     "ms": 136
     },
     {
      "user": "yes",
@@ -266,11 +266,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 29
+     "ms": 90
     }
    ],
    "calls": 4,
-   "ms": 36.983999999999924,
+   "ms": 135.62845800000014,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -293,7 +293,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 39
+     "ms": 123
     },
     {
      "user": "yes",
@@ -301,11 +301,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 27
+     "ms": 82
     }
    ],
    "calls": 4,
-   "ms": 38.84695799999963,
+   "ms": 122.93720899999971,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -328,7 +328,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 35
+     "ms": 118
     },
     {
      "user": "yes",
@@ -336,11 +336,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 28
+     "ms": 85
     }
    ],
    "calls": 4,
-   "ms": 34.80924999999979,
+   "ms": 117.99541700000009,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -362,7 +362,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 33
+     "ms": 131
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -371,7 +371,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 24
+     "ms": 85
     },
     {
      "user": "yes",
@@ -379,11 +379,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 24
+     "ms": 73
     }
    ],
    "calls": 5,
-   "ms": 33.4509579999999,
+   "ms": 131.1870000000008,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -402,11 +402,11 @@
      "user": "make it two",
      "reply": "Two of what? Your cart is empty, so tell me a dish or a cuisine and I'll take it from there.",
      "tools": [],
-     "ms": 19
+     "ms": 55
     }
    ],
    "calls": 0,
-   "ms": 18.60312500000009,
+   "ms": 55.41858300000058,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -428,7 +428,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 34
+     "ms": 103
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -437,7 +437,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 23
+     "ms": 72
     },
     {
      "user": "yes",
@@ -445,11 +445,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 22
+     "ms": 66
     }
    ],
    "calls": 5,
-   "ms": 34.095208000000184,
+   "ms": 103.21541700000034,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -472,7 +472,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 31
+     "ms": 82
     },
     {
      "user": "yes",
@@ -480,11 +480,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 21
+     "ms": 52
     }
    ],
    "calls": 4,
-   "ms": 31.233290999999554,
+   "ms": 81.8241250000001,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -507,7 +507,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 29
+     "ms": 79
     },
     {
      "user": "yes",
@@ -515,11 +515,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 20
+     "ms": 48
     }
    ],
    "calls": 4,
-   "ms": 29.351708000000144,
+   "ms": 78.97800000000007,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -540,7 +540,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 24
+     "ms": 54
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -549,7 +549,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 23
+     "ms": 52
     },
     {
      "user": "yes",
@@ -557,11 +557,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 21
+     "ms": 44
     }
    ],
    "calls": 4,
-   "ms": 24.023999999999887,
+   "ms": 54.33654200000001,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -584,7 +584,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 30
+     "ms": 66
     },
     {
      "user": "yes",
@@ -592,11 +592,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 41
     }
    ],
    "calls": 4,
-   "ms": 29.570416000000023,
+   "ms": 65.90537499999937,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -618,7 +618,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 30
+     "ms": 60
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -627,7 +627,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 21
+     "ms": 47
     },
     {
      "user": "yes",
@@ -635,11 +635,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 40
     }
    ],
    "calls": 5,
-   "ms": 30.225874999999633,
+   "ms": 60.47850000000017,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -658,11 +658,11 @@
      "user": "make it two",
      "reply": "Two of what? Your cart is empty, so tell me a dish or a cuisine and I'll take it from there.",
      "tools": [],
-     "ms": 15
+     "ms": 32
     }
    ],
    "calls": 0,
-   "ms": 15.153499999999894,
+   "ms": 31.744250000000648,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -684,7 +684,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 29
+     "ms": 63
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -693,7 +693,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 21
+     "ms": 45
     },
     {
      "user": "yes",
@@ -701,11 +701,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 40
     }
    ],
    "calls": 5,
-   "ms": 29.465832999999748,
+   "ms": 62.52150000000074,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -727,7 +727,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 28
+     "ms": 53
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -736,7 +736,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 21
+     "ms": 40
     },
     {
      "user": "yes",
@@ -744,11 +744,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 20
+     "ms": 33
     }
    ],
    "calls": 5,
-   "ms": 27.502707999999984,
+   "ms": 53.11883300000045,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -771,7 +771,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 26
+     "ms": 44
     },
     {
      "user": "yes",
@@ -779,11 +779,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 20
+     "ms": 32
     }
    ],
    "calls": 4,
-   "ms": 26.22070799999983,
+   "ms": 43.715416000000005,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -806,7 +806,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 28
+     "ms": 46
     },
     {
      "user": "yes",
@@ -814,11 +814,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 21
+     "ms": 31
     }
    ],
    "calls": 4,
-   "ms": 27.795000000000073,
+   "ms": 45.71716699999979,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -841,7 +841,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 30
+     "ms": 41
     },
     {
      "user": "yes",
@@ -849,11 +849,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 20
+     "ms": 31
     }
    ],
    "calls": 4,
-   "ms": 30.367957999999817,
+   "ms": 40.62866699999995,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -875,7 +875,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 30
+     "ms": 43
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -884,7 +884,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 22
+     "ms": 32
     },
     {
      "user": "yes",
@@ -892,11 +892,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 20
+     "ms": 29
     }
    ],
    "calls": 5,
-   "ms": 29.603917000000365,
+   "ms": 43.46812500000033,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -915,11 +915,11 @@
      "user": "make it two",
      "reply": "Two of what? Your cart is empty, so tell me a dish or a cuisine and I'll take it from there.",
      "tools": [],
-     "ms": 15
+     "ms": 23
     }
    ],
    "calls": 0,
-   "ms": 15.422708999999486,
+   "ms": 22.664416999999958,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -941,7 +941,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 31
+     "ms": 51
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -950,7 +950,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 21
+     "ms": 31
     },
     {
      "user": "yes",
@@ -958,11 +958,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 29
     }
    ],
    "calls": 5,
-   "ms": 31.28820799999994,
+   "ms": 50.86700000000019,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -985,7 +985,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 27
+     "ms": 39
     },
     {
      "user": "yes",
@@ -993,11 +993,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 18
+     "ms": 27
     }
    ],
    "calls": 4,
-   "ms": 27.468249999999898,
+   "ms": 38.94966699999986,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1020,7 +1020,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 27
+     "ms": 37
     },
     {
      "user": "yes",
@@ -1028,11 +1028,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 27
     }
    ],
    "calls": 4,
-   "ms": 26.84337499999947,
+   "ms": 37.48170899999968,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1053,7 +1053,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 24
+     "ms": 34
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -1062,7 +1062,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 19
+     "ms": 28
     },
     {
      "user": "yes",
@@ -1070,11 +1070,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 23
     }
    ],
    "calls": 4,
-   "ms": 23.546707999999853,
+   "ms": 33.70141700000022,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1097,7 +1097,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 25
+     "ms": 35
     },
     {
      "user": "yes",
@@ -1105,11 +1105,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 18
+     "ms": 23
     }
    ],
    "calls": 4,
-   "ms": 25.389874999999847,
+   "ms": 34.50491599999987,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1131,7 +1131,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 29
+     "ms": 36
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -1140,7 +1140,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 20
+     "ms": 26
     },
     {
      "user": "yes",
@@ -1148,11 +1148,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 23
     }
    ],
    "calls": 5,
-   "ms": 28.63799999999992,
+   "ms": 36.25970799999959,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1171,11 +1171,11 @@
      "user": "make it two",
      "reply": "Two of what? Your cart is empty, so tell me a dish or a cuisine and I'll take it from there.",
      "tools": [],
-     "ms": 16
+     "ms": 19
     }
    ],
    "calls": 0,
-   "ms": 15.628541000000041,
+   "ms": 18.85058300000037,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1197,7 +1197,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 28
+     "ms": 39
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -1206,7 +1206,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 21
+     "ms": 25
     },
     {
      "user": "yes",
@@ -1214,11 +1214,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 18
+     "ms": 23
     }
    ],
    "calls": 5,
-   "ms": 27.984917000000678,
+   "ms": 38.527124999999614,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1240,17 +1240,17 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 26
+     "ms": 34
     },
     {
      "user": "ok, go with the first option you suggested",
      "reply": "Sorry, I didn't follow that. You can name a dish or cuisine, change the cart (\"make it two\", \"remove the dosa\"), or ask me to suggest something.",
      "tools": [],
-     "ms": 15
+     "ms": 19
     }
    ],
    "calls": 2,
-   "ms": 26.420624999999745,
+   "ms": 34.4740840000004,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1273,7 +1273,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 39
+     "ms": 32
     },
     {
      "user": "yes",
@@ -1281,11 +1281,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 23
     }
    ],
    "calls": 4,
-   "ms": 38.81170800000018,
+   "ms": 32.36354199999914,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1308,7 +1308,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 27
+     "ms": 33
     },
     {
      "user": "yes",
@@ -1316,11 +1316,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 24
     }
    ],
    "calls": 4,
-   "ms": 27.376290999999583,
+   "ms": 32.98362500000076,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1343,7 +1343,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 26
+     "ms": 32
     },
     {
      "user": "yes",
@@ -1351,11 +1351,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 23
+     "ms": 24
     }
    ],
    "calls": 4,
-   "ms": 25.801666999999725,
+   "ms": 32.331082999999126,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1377,7 +1377,7 @@
       "search_restaurants",
       "search_restaurants"
      ],
-     "ms": 27
+     "ms": 35
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -1386,7 +1386,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 20
+     "ms": 25
     },
     {
      "user": "yes",
@@ -1394,11 +1394,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 19
+     "ms": 23
     }
    ],
    "calls": 5,
-   "ms": 27.481458000000202,
+   "ms": 35.30712500000118,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1417,11 +1417,11 @@
      "user": "make it two",
      "reply": "Two of what? Your cart is empty, so tell me a dish or a cuisine and I'll take it from there.",
      "tools": [],
-     "ms": 15
+     "ms": 19
     }
    ],
    "calls": 0,
-   "ms": 14.611499999999978,
+   "ms": 18.532500000001164,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",
@@ -1442,7 +1442,7 @@
      "tools": [
       "search_restaurants"
      ],
-     "ms": 22
+     "ms": 28
     },
     {
      "user": "ok, go with the first option you suggested",
@@ -1451,7 +1451,7 @@
       "add_to_cart",
       "preview_order"
      ],
-     "ms": 19
+     "ms": 22
     },
     {
      "user": "yes",
@@ -1459,11 +1459,11 @@
      "tools": [
       "place_order"
      ],
-     "ms": 18
+     "ms": 21
     }
    ],
    "calls": 4,
-   "ms": 21.859458999999333,
+   "ms": 27.5593340000014,
    "costUsd": 0,
    "tokens": 0,
    "engine": "planner",

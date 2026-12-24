@@ -102,3 +102,12 @@ test("changes are pushed to the account's event stream", async () => {
   assert.match((await reader.read()).value!, /"cart"/);
   abort.abort();
 });
+
+test("when nothing asked for can be ordered, search offers real dishes that can", async () => {
+  // After a refusal the model once suggested a dish that does not exist (eval #40), so search hands it real ones.
+  const token = await evalToken(server.url, { diet: "nonveg", allergens: ["egg"], city: "Chennai" });
+  const r = await api(server.url, token, "/api/restaurants?query=egg%20fried%20rice");
+  assert.equal(r.total_dishes, 0);
+  assert.equal(r.alternatives.length, 3);
+  for (const a of r.alternatives) assert.ok((await api(server.url, token, "/api/cart/items", { method: "POST", body: { dish_id: a.dish_id, replace_cart: true } })).item_count);
+});

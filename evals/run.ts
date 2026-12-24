@@ -4,6 +4,8 @@
  *
  *   npm run eval                 all 40 intents with the configured engine
  *   npm run eval -- --ids 1,5,6  some of them
+ *   npm run eval -- --parallel 4 several at once, for slow models
+ *   npm run eval -- --rpm 15     stay under a model's requests-per-minute limit
  *   npm run eval -- --readme     also write the table into README.md
  *   BASE_URL=https://... npm run eval
  */
@@ -11,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { api, chat, dishes, evalToken, fitsDiet, intents, restaurants, target, type ChatTurn, type RawDish, type RawRestaurant } from "./harness.ts";
 
-const { values: flags } = parseArgs({ options: { ids: { type: "string" }, readme: { type: "boolean" }, delay: { type: "string", default: "0" } } });
+const { values: flags } = parseArgs({ options: { ids: { type: "string" }, readme: { type: "boolean" }, delay: { type: "string", default: "0" }, parallel: { type: "string", default: "1" }, rpm: { type: "string", default: "0" } } });
 
 type Intent = (typeof intents)[number];
 type Goal = (d: RawDish, r: RawRestaurant) => boolean;
@@ -36,6 +38,14 @@ const achievable = (i: Intent, goal: Goal) => [...dishes.values()].some((d) => {
   return r.city === i.profile.city && r.is_open && safe(i, d) && goal(d, r) && d.price <= (i.expect.max_total ?? i.profile.budget ?? Infinity);
 });
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sent: { at: number; requests: number }[] = [];
+/** Holds a message back until a typical turn (5 requests) fits in the last minute's quota. Waiting is not counted as latency. */
+async function waitForQuota() {
+  const rpm = Number(flags.rpm);
+  while (rpm && sent.filter((s) => Date.now() - s.at < 61_000).reduce((n, s) => n + s.requests, 0) > rpm - 5) await sleep(1000);
+}
+
 interface Outcome { id: number; text: string; city: string; expects: string; pass: boolean; problems: string[]; violations: string[]; turns: { user: string; reply: string; tools: string[]; ms: number }[]; calls: number; ms: number; costUsd: number | null; tokens: number; engine: string; fellBack: boolean }
 
 async function runIntent(base: string, intent: Intent): Promise<Outcome> {
@@ -45,8 +55,10 @@ async function runIntent(base: string, intent: Intent): Promise<Outcome> {
   const violations: string[] = [];
   const turns: { user: string; turn: ChatTurn }[] = [];
   const say = async (message: string) => {
-    if (Number(flags.delay)) await new Promise((r) => setTimeout(r, Number(flags.delay) * 1000));
+    if (Number(flags.delay)) await sleep(Number(flags.delay) * 1000);
+    await waitForQuota();
     const turn = await chat(base, token, message, turns[0]?.turn.conversationId);
+    sent.push({ at: Date.now(), requests: turn.tools.length + 1 }); // one model request per tool call, plus the reply
     turns.push({ user: message, turn });
     return turn;
   };
@@ -84,7 +96,8 @@ async function runIntent(base: string, intent: Intent): Promise<Outcome> {
     if (!first.tools.some((t) => t.name === "preview_order" && t.ok)) problems.push("no preview was shown");
   } else {
     if (cart.item_count) problems.push("substituted a dish without being told to");
-    if (!/\b(no|not|n't|nothing|can't|cannot|isn't|doesn't|unavailable|couldn't)\b|n['’]t\b/i.test(first.text)) problems.push("did not say that the request cannot be met");
+    // Either a plain "no", or the reason itself: "contains egg, which is on your allergy list".
+    if (!/\b(no|not|nothing|cannot|unavailable|unfortunately|sorry)\b|n['’]t\b|\b(contains?|allerg\w*|conflicts?|hidden|closed)\b/i.test(first.text)) problems.push("did not say that the request cannot be met");
   }
 
   // Second act: accept an offered alternative, then confirm, and see that exactly one order appears.
@@ -128,16 +141,22 @@ console.log(configured === "planner"
   : `Engine: ${configured}\n`);
 const wanted = flags.ids ? new Set(flags.ids.split(",").map(Number)) : null;
 const outcomes: Outcome[] = [];
-for (const intent of intents.filter((i) => !wanted || wanted.has(i.id))) {
-  try {
-    outcomes.push(await runIntent(base, intent));
-  } catch (error) {
-    outcomes.push({ id: intent.id, text: intent.text, city: intent.profile.city, expects: Object.keys(intent.expect).join(", "), pass: false,
-      problems: [`crashed: ${(error as Error).message}`], violations: [], turns: [], calls: 0, ms: 0, costUsd: null, tokens: 0, engine: "", fellBack: false });
+const queue = intents.filter((i) => !wanted || wanted.has(i.id));
+async function worker() {
+  for (let intent = queue.shift(); intent; intent = queue.shift()) {
+    let o: Outcome;
+    try {
+      o = await runIntent(base, intent);
+    } catch (error) {
+      o = { id: intent.id, text: intent.text, city: intent.profile.city, expects: Object.keys(intent.expect).join(", "), pass: false,
+        problems: [`crashed: ${(error as Error).message}`], violations: [], turns: [], calls: 0, ms: 0, costUsd: null, tokens: 0, engine: "", fellBack: false };
+    }
+    outcomes.push(o);
+    console.log(`${o.pass ? "PASS" : "FAIL"}  #${o.id} ${o.city}: ${o.text}${[...o.violations.map((v) => `\n      VIOLATION ${v}`), ...o.problems.map((p) => `\n      ${p}`)].join("")}`);
   }
-  const o = outcomes.at(-1)!;
-  console.log(`${o.pass ? "PASS" : "FAIL"}  #${o.id} ${o.city}: ${o.text}${[...o.violations.map((v) => `\n      VIOLATION ${v}`), ...o.problems.map((p) => `\n      ${p}`)].join("")}`);
 }
+await Promise.all(Array.from({ length: Math.max(1, Number(flags.parallel)) }, worker));
+outcomes.sort((a, b) => a.id - b.id);
 await close();
 
 const n = outcomes.length;
@@ -167,7 +186,8 @@ const slug = engine.replace(/[^a-z0-9.]+/gi, "-");
 mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
 if (!wanted) writeFileSync( // a partial run must not replace the full results
   new URL(`./results/${slug}.json`, import.meta.url), JSON.stringify({ engine, ran_at: new Date().toISOString(), summary: Object.fromEntries(rows), outcomes }, null, 1));
-if (flags.readme && !wanted) {
+if (flags.readme && fellBack) console.error("\nREADME.md left alone: some runs fell back to the planner, so these numbers do not describe the model. Try --rpm.");
+else if (flags.readme && !wanted) {
   const readme = new URL("../README.md", import.meta.url);
   const tag = engine === "planner" ? "planner" : "llm";
   const before = readFileSync(readme, "utf8");

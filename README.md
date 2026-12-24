@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+**Live:** https://twiggy-genie-34ix.onrender.com, MCP endpoint `https://twiggy-genie-34ix.onrender.com/mcp`. It runs on a free host that sleeps when idle, so the first request can take a minute.
+
 Food ordering for AI assistants. Three pieces in one Node service:
 
 - **Commerce API**: 120 restaurants, 3,000 dishes, carts, orders and a delivery simulator.
@@ -80,7 +82,7 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transpo
 npm test
 ```
 
-48 tests: safety rules, message reading, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
+49 tests: safety rules, message reading, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
 
 ```bash
 npm run eval:traps
@@ -104,7 +106,7 @@ All 40 sample intents, end to end over HTTP, including the confirmation turns. C
 | Task success | 40 of 40 (100%) |
 | Constraint violations | 0 |
 | Tool calls per task | 3.7 |
-| First reply, median / p95 | 29 ms / 44 ms |
+| First reply, median / p95 | 51 ms / 211 ms |
 | Tokens per task | 0 |
 | Cost per task | $0 (no model) |
 
@@ -118,12 +120,12 @@ Read this number with care. The planner is rules, and I improved those rules whi
 ### Results: language model
 
 <!-- eval:llm -->
-Not measured yet: no LLM key was available when this was built. Set a key in `.env`, then run `npm run eval -- --readme` to fill in this section. On a rate-limited free tier add `--delay 5`.
+Not measured yet. Set a key in `.env`, then run `npm run eval -- --readme`. On a rate-limited free tier add `--rpm 15` (your requests per minute).
 <!-- /eval:llm -->
 
 ## Deploy
 
-`render.yaml` is a Render blueprint. Create a free Postgres on Neon or Supabase, then in Render choose New, Blueprint, this repository, and fill in `DATABASE_URL` and `GEMINI_API_KEY`. Any host that runs a Dockerfile works. Tables and seed data are created on first boot. Run a single instance: live updates are held in memory.
+`render.yaml` is a Render blueprint. Create a free Postgres on Neon or Supabase, then in Render choose New, Blueprint, this repository, and fill in `DATABASE_URL` and `GEMINI_API_KEY`. Any host that runs a Dockerfile works. Tables and seed data are created on first boot. The blueprint uses Singapore; keep the database in the same region, because every request makes several queries. Run a single instance: live updates are held in memory.
 
 ## Beyond the core brief
 

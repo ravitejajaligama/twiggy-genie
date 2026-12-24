@@ -19,7 +19,8 @@ export type AgentEvent =
   | { type: "done"; usage: { input_tokens: number; output_tokens: number; cost_usd: number | null }; tool_calls: number };
 
 const MAX_STEPS = 10;
-const TURN_TIMEOUT_MS = 90_000;
+/** A stalled model is given up on quickly, so the planner can still answer while the user is watching. */
+const TIMEOUT = { firstChunkMs: 20_000, chunkMs: 15_000, totalMs: 75_000 };
 
 export async function runTurn(deps: { db: Db; llm: Llm | null; mcpUrl: string }, input: {
   user: User; token: string; text: string; conversationId?: string; emit: (e: AgentEvent) => void; signal?: AbortSignal;
@@ -88,7 +89,6 @@ async function runModel(run: {
     execute: async (args) => (await run.guard.call(t.name, args)).text,
   })]));
 
-  const timeout = AbortSignal.timeout(TURN_TIMEOUT_MS);
   const result = streamText({
     model: run.llm.model,
     instructions: run.instructions,
@@ -96,8 +96,7 @@ async function runModel(run: {
     tools, toolChoice: run.mayUseTools ? "auto" : "none",
     toolCallConcurrency: 1, // cart edits have an order
     stopWhen: isStepCount(MAX_STEPS),
-    temperature: 0.2, maxRetries: 2,
-    abortSignal: run.signal ? AbortSignal.any([run.signal, timeout]) : timeout,
+    temperature: 0.2, maxRetries: 2, timeout: TIMEOUT, abortSignal: run.signal,
     onError: () => {}, // surfaced through the stream below
   });
 

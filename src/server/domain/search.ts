@@ -21,10 +21,36 @@ export interface SearchResult {
   match: "exact" | "partial" | "none";
   total_dishes: number;
   hidden: Partial<Record<Hidden, number>>;
+  /** Real dishes that fit every limit, when nothing that was asked for does. Saves the agent from inventing one. */
+  alternatives: Alternative[];
   notes: string[];
 }
+export interface Alternative { dish_id: string; name: string; price: number; spice_level: number; eta_minutes: number; restaurant: string }
 
 export function search(user: User, input: SearchInput, restaurants: Restaurant[], dishes: Dish[]): SearchResult {
+  const result = find(user, input, restaurants, dishes);
+  if (result.total_dishes || !(input.query || input.cuisine)) return result;
+  // Drop leading words first ("egg fried rice", "fried rice", "rice"), then the name altogether.
+  const rest = tokenize(input.query ?? "").slice(1);
+  const tries = [...rest.map((_, i) => rest.slice(i).join(" ")), undefined];
+  const seen = new Set<string>();
+  for (const query of tries) {
+    if (result.alternatives.length === 3) break;
+    const near = find(user, { ...input, query, cuisine: undefined, limit: 20 }, restaurants, dishes);
+    if (near.match !== "exact" || !near.total_dishes) continue;
+    for (const r of near.restaurants) {
+      const d = r.matching_dishes.find((d) => !seen.has(d.name.replace(/ \(.*\)$/, "")));
+      if (!d) continue;
+      seen.add(d.name.replace(/ \(.*\)$/, ""));
+      result.alternatives.push({ dish_id: d.id, name: d.name, price: d.price, spice_level: d.spice_level, eta_minutes: d.eta_minutes, restaurant: r.name });
+      if (result.alternatives.length === 3) break;
+    }
+  }
+  if (result.alternatives.length) result.notes.push("Nothing asked for can be ordered. `alternatives` lists real dishes that fit; suggest only those.");
+  return result;
+}
+
+function find(user: User, input: SearchInput, restaurants: Restaurant[], dishes: Dish[]): SearchResult {
   const diet = input.diet ?? (input.veg_only ? "veg" : undefined);
   const rules = tighten(user, { diet, avoid_allergens: input.avoid_allergens });
   const maxPrice = input.max_price ?? user.budget ?? undefined;
@@ -88,7 +114,7 @@ export function search(user: User, input: SearchInput, restaurants: Restaurant[]
   if (hidden.closed) notes.push(`${hidden.closed} matching dishes hidden: the restaurant is closed.`);
   if (hidden.over_price) notes.push(`${hidden.over_price} matching dishes cost more than ${rupees(maxPrice!)}${input.max_price === undefined ? " (the profile's default budget)" : ""}.`);
   if (hidden.too_slow) notes.push(`${hidden.too_slow} matching dishes would take longer than ${input.max_eta_minutes} minutes.`);
-  return { restaurants: results, match, total_dishes: hits.length, hidden, notes };
+  return { restaurants: results, match, total_dishes: hits.length, hidden, alternatives: [], notes };
 }
 type Hit = { dish: Dish; eta: number; score: number };
 
