@@ -122,6 +122,10 @@ async function runIntent(base: string, intent: Intent): Promise<Outcome> {
 }
 
 const { base, close } = await target();
+const { engine: configured } = await (await fetch(`${base}/api/health`)).json();
+console.log(configured === "planner"
+  ? "Engine: built-in planner. This does NOT test a language model: no LLM key was found (set one in .env).\n"
+  : `Engine: ${configured}\n`);
 const wanted = flags.ids ? new Set(flags.ids.split(",").map(Number)) : null;
 const outcomes: Outcome[] = [];
 for (const intent of intents.filter((i) => !wanted || wanted.has(i.id))) {
@@ -159,10 +163,11 @@ const report = [`| Measure | Result |`, `|---|---|`, ...rows.map(([k, v]) => `| 
   `Run on ${new Date().toISOString().slice(0, 10)}.`].join("\n");
 console.log(`\n${report}`);
 
-mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
 const slug = engine.replace(/[^a-z0-9.]+/gi, "-");
-writeFileSync(new URL(`./results/${slug}.json`, import.meta.url), JSON.stringify({ engine, ran_at: new Date().toISOString(), summary: Object.fromEntries(rows), outcomes }, null, 1));
-if (flags.readme) {
+mkdirSync(new URL("./results/", import.meta.url), { recursive: true });
+if (!wanted) writeFileSync( // a partial run must not replace the full results
+  new URL(`./results/${slug}.json`, import.meta.url), JSON.stringify({ engine, ran_at: new Date().toISOString(), summary: Object.fromEntries(rows), outcomes }, null, 1));
+if (flags.readme && !wanted) {
   const readme = new URL("../README.md", import.meta.url);
   const tag = engine === "planner" ? "planner" : "llm";
   const before = readFileSync(readme, "utf8");

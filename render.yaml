@@ -4,6 +4,7 @@ services:
     name: twiggy-genie
     runtime: docker
     plan: free
+    region: singapore                      # same region as the Neon database; cannot be changed later
     healthCheckPath: /api/health
     envVars:
       - { key: DATABASE_URL, sync: false }   # Neon or Supabase connection string
