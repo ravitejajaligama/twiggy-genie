@@ -82,7 +82,7 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transpo
 npm test
 ```
 
-49 tests: safety rules, message reading, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
+50 tests: safety rules, message reading, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
 
 ```bash
 npm run eval:traps
@@ -120,8 +120,29 @@ Read this number with care. The planner is rules, and I improved those rules whi
 ### Results: language model
 
 <!-- eval:llm -->
-Not measured yet. Set a key in `.env`, then run `npm run eval -- --readme`. On a rate-limited free tier add `--rpm 15` (your requests per minute).
+| Measure | Result |
+|---|---|
+| Engine | gemini/gemini-3.5-flash-lite |
+| Intents run | 40 of 40 |
+| Task success | 35 of 40 (88%) |
+| Constraint violations | 0 |
+| Tool calls per task | 3.8 |
+| First reply, median / p95 | 6331 ms / 18014 ms |
+| Tokens per task | 24,315 |
+| Cost per task | $0.00771 |
+
+Failures: #1 (no preview was shown; 0 orders after the user confirmed), #6 (did not say that the request cannot be met), #15 (did not say that the request cannot be met), #16 (the request can be met, but the cart is empty; no preview was shown), #37 (the request can be met, but the cart is empty; no preview was shown).
+
+Run on 2026-12-24.
 <!-- /eval:llm -->
+
+This is the first full run on a model; transcripts are in `evals/results/gemini-gemini-3.5-flash-lite.first-run.json`. What the five failures were:
+
+- #6, #15: Genie answered English messages in Hinglish. Code now names the reply language each turn (`replyLanguage()` in `understand.ts`). The checker also did not know "nahi" as a no.
+- #16, #37: it listed options for a clear request instead of showing a preview. The instructions now say to pick one.
+- #1: the free tier's request limit cut the turn short.
+
+A second full run with these changes is still to come: the free tier's 500 requests a day ran out partway through it, and the eval does not publish runs that fell back to the planner.
 
 ## Deploy
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { distanceKm, etaMinutes, travelMinutes } from "../src/server/domain/geo.ts";
 import { normalizeAllergens, normalizeDiet, tighten, violations, type SafetyDish } from "../src/server/domain/safety.ts";
-import { decide, isPlainYes, mealSlot, readLimits } from "../src/server/genie/understand.ts";
+import { decide, isPlainYes, mealSlot, readLimits, replyLanguage } from "../src/server/genie/understand.ts";
 
 const dish = (d: Partial<SafetyDish>): SafetyDish => ({ name: "Plain Rice", veg_type: "veg", jain_friendly: true, allergens: [], ...d });
 
@@ -77,6 +77,13 @@ describe("reading a message", () => {
     for (const t of ["something nice", "make it two", "I'm hungry", "order food", "kuch accha khana hai", "the second one"]) assert.equal(decide(t, fresh).action, "ask", t);
     for (const t of ["something spicy", "pizza", "a dessert under 150", "I want prawn curry", "order from Spice House 7"]) assert.equal(decide(t, fresh).action, "act", t);
     assert.equal(decide("make it two", { cartEmpty: false, hasHistory: true }).action, "act");
+  });
+  test("the reply language follows the user, not the food", () => {
+    assert.match(replyLanguage(["chicken biryani for two"]), /^English/);
+    assert.match(replyLanguage(["kuch teekha chahiye"]), /^Hinglish/);
+    assert.match(replyLanguage(["yes", "kuch teekha chahiye"]), /^Hinglish/); // a bare yes keeps the language
+    assert.match(replyLanguage(["yes", "a dessert under 150"]), /^English/);
+    assert.match(replyLanguage(["मुझे डोसा चाहिए"]), /^Hindi/);
   });
   test("meal times use Indian time", () => {
     assert.equal(mealSlot(new Date("2026-12-25T03:00:00Z")).slot, "breakfast"); // 08:30 IST

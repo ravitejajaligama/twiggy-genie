@@ -9,7 +9,7 @@ import type { Cart, CartLine } from "../domain/cart.ts";
 import type { History, Order, Preview } from "../domain/orders.ts";
 import type { Memory, Offer, TurnGuard } from "./session.ts";
 import type { ToolResult } from "./mcpClient.ts";
-import { contentWords, isPlainNo, mealSlot, readLimits, type Decision } from "./understand.ts";
+import { contentWords, isHinglish, isPlainNo, mealSlot, readLimits, type Decision } from "./understand.ts";
 
 interface Vocabulary { food: Set<string>; place: Set<string> }
 export interface PlannerInput { text: string; guard: TurnGuard; memory: Memory; cart: Cart; decision: Decision; vocabulary: Vocabulary; firstTurn: boolean }
@@ -20,7 +20,6 @@ const NOT_FOOD = new Set(("spicy teekha teekhi masaledar mild light healthy chea
   "minute minutes min mins arrives arrive arriving deliver delivery delivered whatever they them recommend recommended recommends suggest suggestion surprise allergic allergy free no not without avoid bina nahi " +
   "vegetarian veg vegan jain pure only half hour tak andar kam add also swap replace change instead extra vegetable nonveg non make take how long yes but one more remove delete drop hata ignore anyway too actually maybe idk know don't dont similar option options first then").split(" "));
 
-const isHinglish = (t: string) => /\b(mujhe|kuch|kuchh|chahiye|chaiye|karo|kar do|mangwa|manga|haan|nahi|hai|bhai|yaar|teekha|wala|wali|kya|khana|bhook|theek)\b/i.test(t);
 
 export function readQuantity(text: string, food: Set<string>): number | undefined {
   const t = text.toLowerCase();

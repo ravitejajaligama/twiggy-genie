@@ -8,7 +8,7 @@ import type { Llm } from "./llm.ts";
 import { runPlanner } from "./planner.ts";
 import { buildInstructions } from "./prompt.ts";
 import { loadConversation, saveConversation, TurnGuard, type Conversation, type Turn } from "./session.ts";
-import { decide } from "./understand.ts";
+import { decide, replyLanguage } from "./understand.ts";
 
 export type AgentEvent =
   | { type: "start"; conversation_id: string; engine: string }
@@ -53,7 +53,8 @@ export async function runTurn(deps: { db: Db; llm: Llm | null; mcpUrl: string },
   try {
     if (llm) {
       try {
-        const instructions = buildInstructions({ user, cart, memory, decision, saidYes: guard.saidYes, canPlaceOrder: guard.canPlaceOrder });
+        const instructions = buildInstructions({ user, cart, memory, decision, saidYes: guard.saidYes, canPlaceOrder: guard.canPlaceOrder,
+          language: replyLanguage([text, ...conversation.turns.map((t) => t.user).reverse()]) });
         turn = await runModel({ llm, instructions, conversation, text, guard, tools: client.tools, mayUseTools: decision.action === "act", emit, usage, signal: input.signal });
       } catch (error) {
         if (input.signal?.aborted) return;

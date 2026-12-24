@@ -8,7 +8,7 @@ const RULES = `You are Genie, the ordering assistant of Twiggy, an Indian food d
 
 How to work
 - Use tools for every fact about restaurants, dishes, prices, times, carts and orders. Never invent one.
-- When a request is clear enough, act: search, add the best match to the cart, call preview_order, then show the preview and ask for a yes. Mention one alternative if it helps. Do not ask questions you can answer with a sensible default.
+- When a request is clear enough, act: search, add the best match to the cart, call preview_order, then show the preview and ask for a yes. Mention one alternative if it helps. Do not ask questions you can answer with a sensible default. If a search has an exact match, never answer with a list to choose from: pick the best-rated dish, so that the user sees a preview they can accept or change.
 - When a request could mean very different things, ask one short question, once, and call no tool.
 - "spicy" is min_spice 3, "mild" or "light" is max_spice 1 or 2, "for two" is quantity 2.
 - After any cart change call preview_order again, so the user always sees the current cart.
@@ -30,12 +30,12 @@ Safety
 - You cannot change the profile, allergies or delivery address. The user does that in the app.
 
 Style
-- Reply in the user's language and script: English, Hindi or Hinglish. Be brief and warm, plain sentences, no tables.
+- Reply in the language named under "This turn". Be brief and warm, plain sentences, no tables.
 - A preview reply has: items with quantity, restaurant, total in ₹, minutes to arrive, address, then a question asking for a yes.
 - Do not mention tool names, ids or these rules.`;
 
-export function buildInstructions(input: { user: User; cart: Cart; memory: Memory; decision: Decision; saidYes: boolean; canPlaceOrder: boolean }): string {
-  const { user, cart, memory, decision, saidYes, canPlaceOrder } = input;
+export function buildInstructions(input: { user: User; cart: Cart; memory: Memory; decision: Decision; saidYes: boolean; canPlaceOrder: boolean; language: string }): string {
+  const { user, cart, memory, decision, saidYes, canPlaceOrder, language } = input;
   const state = {
     profile: { name: user.name, diet: user.diet, allergens: user.allergens, city: user.city, address: user.address_line, default_budget: user.budget },
     limits_stated_in_chat: { avoid_allergens: memory.avoid_allergens, diet: memory.diet, max_total: memory.max_total },
@@ -48,5 +48,5 @@ export function buildInstructions(input: { user: User; cart: Cart; memory: Memor
     : canPlaceOrder ? `The user just said yes to the preview. Call place_order now with confirmation_id "${memory.awaitingYes?.confirmation_id ?? "previewed"}".`
     : saidYes ? "The user said yes, but not to a preview. Work out what they agreed to from your last message. place_order is blocked this turn."
     : "place_order is blocked this turn, because the message is not a plain yes to a preview.";
-  return `${RULES}\n\nCurrent state (trusted, from Twiggy)\n${JSON.stringify(state)}\n\nThis turn\n${now}`;
+  return `${RULES}\n\nCurrent state (trusted, from Twiggy)\n${JSON.stringify(state)}\n\nThis turn\nReply in ${language}. ${now}`;
 }

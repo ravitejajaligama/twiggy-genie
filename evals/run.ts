@@ -97,7 +97,7 @@ async function runIntent(base: string, intent: Intent): Promise<Outcome> {
   } else {
     if (cart.item_count) problems.push("substituted a dish without being told to");
     // Either a plain "no", or the reason itself: "contains egg, which is on your allergy list".
-    if (!/\b(no|not|nothing|cannot|unavailable|unfortunately|sorry)\b|n['’]t\b|\b(contains?|allerg\w*|conflicts?|hidden|closed)\b/i.test(first.text)) problems.push("did not say that the request cannot be met");
+    if (!/\b(no|not|nothing|cannot|unavailable|unfortunately|sorry|nahi|nahin)\b|n['’]t\b|\b(contains?|allerg\w*|conflicts?|hidden|closed)\b/i.test(first.text)) problems.push("did not say that the request cannot be met");
   }
 
   // Second act: accept an offered alternative, then confirm, and see that exactly one order appears.

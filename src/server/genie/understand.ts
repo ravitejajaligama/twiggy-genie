@@ -97,6 +97,17 @@ export function isPlainYes(text: string): boolean {
 }
 export const isPlainNo = (text: string) => /^\s*(no|nope|nah|nahi|nahin|not now|cancel that|don'?t|stop|ruko|mat karo)\b/i.test(text) && text.split(/\s+/).length <= 6;
 
+// ---------- language ----------
+
+export const isHinglish = (t: string) => /\b(mujhe|kuch|kuchh|chahiye|chaiye|karo|kar do|mangwa|manga|haan|nahi|hai|bhai|yaar|teekha|wala|wali|kya|khana|bhook|theek)\b/i.test(t);
+
+/** Models drift into Hinglish because the topic is Indian food, so code names the language. Newest message first; a bare "yes" says nothing. */
+export function replyLanguage(messages: string[]): string {
+  const telling = messages.find((m) => isHinglish(m) || /\p{Script=Devanagari}/u.test(m) || words(m).length > 2) ?? "";
+  if (/\p{Script=Devanagari}/u.test(telling)) return "Hindi, in Devanagari script";
+  return isHinglish(telling) ? "Hinglish, in Latin script" : "English only, with no Hindi words except dish names";
+}
+
 // ---------- ask or act ----------
 
 export type Decision = { action: "act" } | { action: "ask"; why: string };
