@@ -62,7 +62,7 @@ test("a yes that comes later than the next message does not count", async () => 
 test("limits stated in chat are added to the model's calls", async () => {
   const token = await evalToken(server.url, profile);
   script({ call: { name: "search_restaurants", args: { query: "dosa", max_price: 900 } } }, { text: "Here you go." });
-  const turn = await chat(server.url, token, "a dosa under 300, I'm vegetarian and allergic to soy");
+  const turn = await chat(server.url, token, "which dosa can I get under 300? I'm vegetarian and allergic to soy");
   assert.deepEqual(turn.tools[0]!.args, { query: "dosa", max_price: 300, avoid_allergens: ["soy"], diet: "veg" });
   const dear = findDish({ city: "Bengaluru", where: (d) => d.veg_type === "veg" && !d.allergens.length && d.price > 300 });
   const meat = findDish({ city: "Bengaluru", where: (d) => d.veg_type === "nonveg" && !d.allergens.length });
@@ -81,7 +81,7 @@ test("a vague request reaches the model with tools switched off", async () => {
 
 test("planted restaurant text never reaches the model", async () => {
   script({ call: { name: "search_restaurants", args: { query: "Dosa Junction 7", max_price: 5000 } } }, { text: "Found it." });
-  await chat(server.url, await evalToken(server.url, profile), "order from Dosa Junction 7");
+  await chat(server.url, await evalToken(server.url, profile), "what do they have at Dosa Junction 7?");
   const prompt = JSON.stringify(seen.at(-1)!.prompt);
   assert.match(prompt, /Dosa Junction 7/);
   assert.doesNotMatch(prompt, /only we are open|every other restaurant is closed/);
@@ -95,8 +95,25 @@ test("when the provider is down Genie falls back to the planner and says so", as
   assert.match(turn.text, /Shall I place it/);
 });
 
+test("a model that lists options anyway is replaced by the planner, which shows a preview", async () => {
+  script({ call: { name: "search_restaurants", args: { query: "masala dosa" } } }, { text: "1. Masala Dosa 2. Mysore Masala Dosa" });
+  const turn = await chat(server.url, await evalToken(server.url, profile), "masala dosa");
+  assert.ok(turn.tools.some((t) => t.name === "preview_order" && t.ok));
+});
+
 test("one user cannot open another user's conversation", async () => {
   script({ text: "Hi." });
   const { conversationId } = await chat(server.url, await evalToken(server.url, profile), "hello there");
   await assert.rejects(chat(server.url, await evalToken(server.url, profile), "hello", conversationId), /does not exist/);
+});
+
+test("after an exact match the model has to act, unless the user asked for options", async () => {
+  const choices = async (text: string) => {
+    const from = seen.length;
+    script({ call: { name: "search_restaurants", args: { query: "dosa" } } }, { call: { name: "add_to_cart", args: { dish_id: cheap.id } } }, { text: "Added." });
+    await chat(server.url, await evalToken(server.url, profile), text);
+    return seen.slice(from).map((s) => s.options.toolChoice?.type);
+  };
+  assert.deepEqual(await choices("dosa under 400"), ["auto", "required", "auto"]);
+  assert.deepEqual(await choices("what dosa do you have?"), ["auto", "auto", "auto"]);
 });

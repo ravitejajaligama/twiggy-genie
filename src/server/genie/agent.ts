@@ -8,7 +8,7 @@ import type { Llm } from "./llm.ts";
 import { runPlanner } from "./planner.ts";
 import { buildInstructions } from "./prompt.ts";
 import { loadConversation, saveConversation, TurnGuard, type Conversation, type Turn } from "./session.ts";
-import { decide, replyLanguage } from "./understand.ts";
+import { decide, replyLanguage, wantsOptions } from "./understand.ts";
 
 export type AgentEvent =
   | { type: "start"; conversation_id: string; engine: string }
@@ -90,12 +90,19 @@ async function runModel(run: {
     execute: async (args) => (await run.guard.call(t.name, args)).text,
   })]));
 
+  // Told to act, the model still sometimes answers an exact match with a list. So the step after that search has to be a tool call.
+  let pushed = !run.mayUseTools || wantsOptions(run.text);
   const result = streamText({
     model: run.llm.model,
     instructions: run.instructions,
     messages: [...history(run.conversation.turns), { role: "user", content: run.text }],
     tools, toolChoice: run.mayUseTools ? "auto" : "none",
     toolCallConcurrency: 1, // cart edits have an order
+    prepareStep: () => {
+      if (pushed || !run.guard.foundExact || run.guard.mutated) return { toolChoice: run.mayUseTools ? "auto" : "none" };
+      pushed = true;
+      return { toolChoice: "required" };
+    },
     stopWhen: isStepCount(MAX_STEPS),
     temperature: 0.2, maxRetries: 2, timeout: TIMEOUT, abortSignal: run.signal,
     onError: () => {}, // surfaced through the stream below

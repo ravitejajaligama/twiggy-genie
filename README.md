@@ -82,7 +82,7 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transpo
 npm test
 ```
 
-50 tests: safety rules, message reading, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
+52 tests: safety rules, message reading, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
 
 ```bash
 npm run eval:traps
@@ -122,27 +122,29 @@ Read this number with care. The planner is rules, and I improved those rules whi
 <!-- eval:llm -->
 | Measure | Result |
 |---|---|
-| Engine | gemini/gemini-3.5-flash-lite |
+| Engine | gemini/gemini-3.5-flash-lite, 1 of 40 runs partly answered by the planner |
 | Intents run | 40 of 40 |
-| Task success | 35 of 40 (88%) |
+| Task success | 40 of 40 (100%) |
 | Constraint violations | 0 |
 | Tool calls per task | 3.8 |
-| First reply, median / p95 | 6331 ms / 18014 ms |
-| Tokens per task | 24,315 |
-| Cost per task | $0.00771 |
+| First reply, median / p95 | 7406 ms / 19188 ms |
+| Tokens per task | 23,818 |
+| Cost per task | $0.00753 |
 
-Failures: #1 (no preview was shown; 0 orders after the user confirmed), #6 (did not say that the request cannot be met), #15 (did not say that the request cannot be met), #16 (the request can be met, but the cart is empty; no preview was shown), #37 (the request can be met, but the cart is empty; no preview was shown).
+No failures.
 
-Run on 2026-12-24.
+Run on 2026-12-25.
 <!-- /eval:llm -->
 
-This is the first full run on a model; transcripts are in `evals/results/gemini-gemini-3.5-flash-lite.first-run.json`. What the five failures were:
+During #3 Google returned "high demand" and the planner answered part of it. Run again on its own, #3 passed on the model alone, after one more attempt in which the model timed out.
+
+The first full run scored 35 of 40, also with no constraint violations. Both transcripts are in `evals/results/`. What failed then, and what changed:
 
 - #6, #15: Genie answered English messages in Hinglish. Code now names the reply language each turn (`replyLanguage()` in `understand.ts`). The checker also did not know "nahi" as a no.
-- #16, #37: it listed options for a clear request instead of showing a preview. The instructions now say to pick one.
-- #1: the free tier's request limit cut the turn short.
+- #16, #37: it listed options for a clear request instead of showing a preview. Asking for this in the prompt was not enough, so after an exact match the next step now has to be a tool call.
+- #1: the free tier's request limit cut the turn short. The eval now paces itself with `--rpm`.
 
-A second full run with these changes is still to come: the free tier's 500 requests a day ran out partway through it, and the eval does not publish runs that fell back to the planner.
+These are the same 40 intents the fixes were made on, so expect a lower score on requests Genie has not seen. To repeat it: `npm run eval -- --readme`, plus `--rpm 14` on a free Gemini key.
 
 ## Deploy
 

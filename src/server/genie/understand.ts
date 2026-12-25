@@ -133,6 +133,9 @@ export function decide(text: string, s: { cartEmpty: boolean; hasHistory: boolea
   return { action: "act" };
 }
 
+/** "What do you have?" or "suggest something" wants a choice. Anything else that finds an exact match wants an order. */
+export const wantsOptions = (text: string) => /\?|\b(suggest|recommend|options?|show|list|menu|which|what|compare|kya|batao|dikhao)\b/i.test(text);
+
 // ---------- time of day ----------
 
 export function mealSlot(now = new Date()): { slot: string; cuisines: string[] } {

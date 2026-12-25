@@ -51,7 +51,9 @@ A prompt that says "always confirm" is a request. A model can be talked out of i
 - the message points back at something that does not exist ("make it two" with an empty cart in a new chat), or
 - nothing is left after removing filler words ("something nice", "I'm hungry").
 
-Otherwise it acts, because a wrong guess is cheap: the user sees a preview and can change it. When the answer is "ask", the model is called with tools switched off, so it cannot fill the cart. If the exact dish or restaurant does not exist, or is unsafe, Genie says so and offers options without touching the cart.
+Otherwise it acts, because a wrong guess is cheap: the user sees a preview and can change it. When the answer is "ask", the model is called with tools switched off, so it cannot fill the cart. The opposite failure also happened: told to act, the model still answered clear requests with a list of dishes. So when a search finds an exact match and the user did not ask for options, the next step is forced to be a tool call.
+
+If the exact dish or restaurant does not exist, or is unsafe, Genie says so and offers options without touching the cart.
 
 ## An eval failure and the fix
 

@@ -51,6 +51,8 @@ export class TurnGuard {
   readonly limits: Limits;
   readonly maxEta?: number;
   mutated = false;
+  /** A search in this turn found exactly what was asked for. */
+  foundExact = false;
   private readonly awaiting: Memory["awaitingYes"];
   private readonly memory: Memory;
   private readonly client: ToolClient;
@@ -104,6 +106,7 @@ export class TurnGuard {
   }
 
   private remember(name: string, args: Record<string, unknown>, { data, error }: ToolResult) {
+    if (name === "search_restaurants" && data?.match === "exact" && data.total_dishes > 0) this.foundExact = true;
     if (name === "preview_order" && data) this.memory.awaitingYes = { confirmation_id: data.confirmation_id };
     if (name === "place_order" && error?.code === "RECONFIRMATION_REQUIRED")
       this.memory.awaitingYes = { confirmation_id: String(args.confirmation_id), reconfirmation_id: error.reconfirmation_id };
