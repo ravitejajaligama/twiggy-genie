@@ -90,7 +90,7 @@ export function Chat({ user, updates }: { user: User; updates: OrderUpdate[] }) 
             <h1>What are you hungry for, {user.name.split(" ")[0]}?</h1>
             <p>Name a dish, a mood, a budget or a deadline. English or Hinglish, typed or spoken.</p>
             {ideas && <p className="hint">{ideas.weather && `${ideas.weather.temperature_c}°C and ${WEATHER_TEXT[ideas.weather.condition] ?? ideas.weather.condition} in ${user.city}. `}{ideas.reason}.
-              {ideas.weather && <> <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather by Open-Meteo</a></>}</p>}
+              {ideas.weather && <> <a href={ideas.weather.source === "Open-Meteo" ? "https://open-meteo.com/" : "https://wttr.in/"} target="_blank" rel="noreferrer">Weather by {ideas.weather.source}</a></>}</p>}
             <div className="ideas">
               {ideas?.usual && <button onClick={() => send(`My usual from ${ideas.usual!.restaurant}`)}>My usual: {ideas.usual.dish}</button>}
               {ideas?.picks.map((p) => <button key={p.dish_id} onClick={() => send(`${p.name.replace(/ \(.*\)$/, "")} from ${p.restaurant}`)}>{p.name.replace(/ \(.*\)$/, "")}<small>{rupees(p.price)}, {p.restaurant}</small></button>)}

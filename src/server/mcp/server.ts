@@ -117,7 +117,7 @@ export function createMcpServer(db: Db, userId: string, weather: WeatherOf): Mcp
       min_spice: z.int().min(0).max(5).optional(), max_spice: z.int().min(0).max(5).optional(),
     },
     outputSchema: {
-      meal_time: z.string(), weather: z.object({ condition: z.string(), temperature_c: z.int() }).nullable().describe("null when the weather service did not answer"),
+      meal_time: z.string(), weather: z.object({ condition: z.string(), temperature_c: z.int(), source: z.string() }).nullable().describe("null when the weather service did not answer"),
       reason: z.string().describe("Why these dishes, to pass on to the user"),
       picks: z.array(z.object({ dish_id: z.string(), name: z.string(), price: z.int(), spice_level: z.int(), eta_minutes: z.int(), restaurant: z.string(), cuisine: z.string() })),
     },

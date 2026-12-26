@@ -212,7 +212,7 @@ Where AI is deliberately not used: deciding whether a dish is safe, reading limi
 ## Choices the brief left open
 
 - **Prices are all-inclusive.** The dataset has no fees or taxes, so none are invented. "Under ₹300" means the total.
-- **Weather** comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) for the city centre; the user's address is never sent. If it does not answer, suggestions go by the time of day.
+- **Weather** comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), or [wttr.in](https://wttr.in/) when that refuses, for the city centre; the user's address is never sent. If neither answers, suggestions go by the time of day.
 - **`is_open` decides whether a restaurant takes orders**, as the dataset notes say. `open_hours` is only shown.
 - **The profile budget is a default.** It filters search, and going over it needs a second yes. A limit stated for one request (`max_total`) is a hard stop.
 - **Travel time** is straight-line distance × 1.3 at 25 km/h. An address without coordinates counts as the city centre.

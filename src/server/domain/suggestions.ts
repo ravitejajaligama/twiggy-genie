@@ -5,7 +5,7 @@ import type { User } from "./users.ts";
 import type { Mood, Weather, WeatherOf } from "./weather.ts";
 
 export interface Suggestion { dish_id: string; name: string; price: number; spice_level: number; eta_minutes: number; restaurant: string; cuisine: string }
-export interface Suggestions { meal_time: string; weather: Pick<Weather, "condition" | "temperature_c"> | null; reason: string; picks: Suggestion[] }
+export interface Suggestions { meal_time: string; weather: Omit<Weather, "mood"> | null; reason: string; picks: Suggestion[] }
 export type SuggestInput = Pick<SearchInput, "diet" | "avoid_allergens" | "max_price" | "max_eta_minutes" | "min_spice" | "max_spice"> & { weather?: Mood };
 
 export function mealSlot(now = new Date()): { slot: string; cuisines: string[] } {
@@ -49,7 +49,7 @@ export async function suggestNow(q: Queryable, user: User, weatherOf: WeatherOf,
   add(undefined, 3);
 
   return {
-    meal_time: slot, weather: weather && { condition: weather.condition, temperature_c: weather.temperature_c },
+    meal_time: slot, weather: weather && { condition: weather.condition, temperature_c: weather.temperature_c, source: weather.source },
     reason: [`It is time for ${slot === "breakfast" || slot === "lunch" || slot === "dinner" ? slot : `${/^[aeiou]/.test(slot) ? "an" : "a"} ${slot}`}`, forWeather?.reason].filter(Boolean).join(", with "),
     picks,
   };

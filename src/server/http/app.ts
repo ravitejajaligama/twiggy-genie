@@ -18,7 +18,7 @@ import { suggestNow } from "../domain/suggestions.ts";
 import {
   createEvalUser, Credentials, DEMO_PROFILE, issueToken, logIn, ProfileInput, revokeMcpTokens, revokeToken, signUp, updateProfile, userById, userByToken, type User,
 } from "../domain/users.ts";
-import type { WeatherOf } from "../domain/weather.ts";
+import { weatherStatus, type WeatherOf } from "../domain/weather.ts";
 import { runTurn } from "../genie/agent.ts";
 import type { Llm } from "../genie/llm.ts";
 import { createMcpServer } from "../mcp/server.ts";
@@ -97,7 +97,7 @@ export function createApp({ db, llm, weather, mcpUrl }: { db: Db; llm: Llm | nul
   let dishCount: number | undefined;
   app.get("/api/health", async (_req, res) => {
     dishCount ??= (await db.query("SELECT count(*)::int AS n FROM dishes"))[0]!.n as number;
-    res.json({ ok: true, dishes: dishCount, engine: llm?.name ?? "planner", up_seconds: Math.round(process.uptime()) });
+    res.json({ ok: true, dishes: dishCount, engine: llm?.name ?? "planner", up_seconds: Math.round(process.uptime()), weather: weatherStatus });
   });
 
   app.post("/api/eval/token", limit(300), async (req, res) => {

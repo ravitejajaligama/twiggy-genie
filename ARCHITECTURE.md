@@ -75,7 +75,7 @@ Genie connects to `/mcp` over HTTP like any other client, so it cannot use a sho
 
 ## Suggestions
 
-`suggestNow()` answers "what suits this moment" for the web app, for Genie and for outside assistants through `suggest_dishes`. The weather picks cuisines first (rain: street food, Chinese; hot: healthy, desserts; cold: North Indian, biryani), then the time of day in India. The picks come from the same `search()` as everything else, so allergens, diet, budget and closed restaurants are already dealt with. What the user says about the weather beats the forecast. The forecast is cached for 30 minutes and given 2.5 seconds, and nothing breaks without it.
+`suggestNow()` answers "what suits this moment" for the web app, for Genie and for outside assistants through `suggest_dishes`. The weather picks cuisines first (rain: street food, Chinese; hot: healthy, desserts; cold: North Indian, biryani), then the time of day in India. The picks come from the same `search()` as everything else, so allergens, diet, budget and closed restaurants are already dealt with. What the user says about the weather beats the forecast. The weather is cached for 30 minutes, has a second source, and nothing breaks without it.
 
 ## Trade-offs
 

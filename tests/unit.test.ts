@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { distanceKm, etaMinutes, travelMinutes } from "../src/server/domain/geo.ts";
 import { normalizeAllergens, normalizeDiet, tighten, violations, type SafetyDish } from "../src/server/domain/safety.ts";
 import { mealSlot } from "../src/server/domain/suggestions.ts";
-import { readWeather } from "../src/server/domain/weather.ts";
+import { codeOf, readWeather } from "../src/server/domain/weather.ts";
 import { decide, isPlainYes, readLimits, replyLanguage, weatherIn } from "../src/server/genie/understand.ts";
 
 const dish = (d: Partial<SafetyDish>): SafetyDish => ({ name: "Plain Rice", veg_type: "veg", jain_friendly: true, allergens: [], ...d });
@@ -94,7 +94,8 @@ describe("reading a message", () => {
 });
 
 test("weather codes and weather words", () => {
-  assert.deepEqual(readWeather(63, 24.4), { condition: "rain", temperature_c: 24, mood: "rain" });
+  assert.deepEqual(readWeather(63, 24.4), { condition: "rain", temperature_c: 24, mood: "rain", source: "Open-Meteo" });
+  assert.deepEqual(["Light Rain Shower", "Thundery outbreaks", "Haze", "Partly cloudy", "Sunny"].map(codeOf), [63, 95, 45, 3, 0]);
   assert.equal(readWeather(95, 30).mood, "rain");
   assert.equal(readWeather(0, 35).mood, "hot");
   assert.equal(readWeather(3, 15).mood, "cold");

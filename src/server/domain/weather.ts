@@ -1,7 +1,7 @@
-import { CITIES } from "./geo.ts";
+import { CITIES, type Point } from "./geo.ts";
 
 export type Mood = "rain" | "hot" | "cold";
-export interface Weather { condition: string; temperature_c: number; mood: Mood | null }
+export interface Weather { condition: string; temperature_c: number; mood: Mood | null; source: string }
 /** Injected, so tests and evals do not depend on the sky. */
 export type WeatherOf = (city: string) => Promise<Weather | null>;
 
@@ -19,15 +19,44 @@ function conditionOf(code: number): string {
   return code >= 2 ? "cloudy" : "clear";
 }
 
-export function readWeather(code: number, celsius: number): Weather {
+export function readWeather(code: number, celsius: number, source = "Open-Meteo"): Weather {
   const condition = conditionOf(code);
   const mood: Mood | null = condition === "rain" || condition === "thunderstorm" ? "rain" : celsius >= 32 ? "hot" : celsius <= 20 ? "cold" : null;
-  return { condition, temperature_c: Math.round(celsius), mood };
+  return { condition, temperature_c: Math.round(celsius), mood, source };
 }
 
+const get = async (url: string) => {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`answered ${res.status}`);
+  return res;
+};
+
+/** wttr.in describes the sky in words, so they are turned back into the nearest weather code. */
+export function codeOf(words: string): number {
+  if (/thunder/i.test(words)) return 95;
+  if (/snow|sleet|ice|blizzard/i.test(words)) return 71;
+  if (/rain|drizzle|shower/i.test(words)) return 63;
+  if (/fog|mist|haze|smoke/i.test(words)) return 45;
+  return /cloud|overcast/i.test(words) ? 3 : 0;
+}
+
+/** Tried in order. Free services count requests per address, and a free host shares its address with many other apps. */
+const SOURCES: [string, (at: Point) => Promise<[code: number, celsius: number]>][] = [
+  ["Open-Meteo", async ({ lat, lng }) => {
+    const { current } = (await (await get(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code`)).json()) as any;
+    return [current.weather_code, current.temperature_2m];
+  }],
+  ["wttr.in", async ({ lat, lng }) => {
+    const [words, degrees] = (await (await get(`https://wttr.in/${lat},${lng}?m&format=%C|%t`)).text()).split("|");
+    return [codeOf(words!), parseFloat(degrees!)];
+  }],
+];
+/** What each source last said, for /api/health. */
+export const weatherStatus: Record<string, string> = {};
+
 /**
- * Current weather from Open-Meteo, which needs no key. Only the city centre is sent, never the user's
- * address. Weather is a nicety: if it is slow or down, suggestions go by the time of day alone.
+ * Current weather without an API key. Only the city centre is sent, never the user's address.
+ * Weather is a nicety: if no source answers, suggestions go by the time of day alone.
  */
 export const currentWeather: WeatherOf = (city) => {
   const known = cache.get(city);
@@ -41,12 +70,15 @@ export const currentWeather: WeatherOf = (city) => {
 async function fetchWeather(city: string): Promise<Weather | null> {
   const centre = CITIES[city];
   if (!centre) return null;
-  try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${centre.lat}&longitude=${centre.lng}&current=temperature_2m,weather_code`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const now = ((await res.json()) as any)?.current;
-    return typeof now?.weather_code === "number" && typeof now.temperature_2m === "number" ? readWeather(now.weather_code, now.temperature_2m) : null;
-  } catch {
-    return null;
+  for (const [source, ask] of SOURCES) {
+    try {
+      const [code, celsius] = await ask(centre);
+      if (!Number.isFinite(code) || !Number.isFinite(celsius)) throw new Error("sent something unreadable");
+      weatherStatus[source] = "ok";
+      return readWeather(code, celsius, source);
+    } catch (error) {
+      weatherStatus[source] = (error as Error).message.slice(0, 80);
+    }
   }
+  return null;
 }
