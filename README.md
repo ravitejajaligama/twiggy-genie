@@ -175,7 +175,11 @@ Run on 2026-12-25.
 
 During #3 Google returned "high demand" and the planner answered part of it. Run again on its own, #3 passed on the model alone, after one more attempt in which the model timed out.
 
-The first full run scored 35 of 40, also with no constraint violations. Both transcripts are in `evals/results/`. What failed then, and what changed:
+That run came before `suggest_dishes` was added. **The current version** ran on 2026-12-26 and scored 37 of 40, with no constraint violations. That run is not clean: the laptop fell asleep 27 times, so replies were cut off, the planner stepped in on 10 intents, and confirmations expired (#21, #24 and #27 failed). The 12 affected intents, run again with the laptop awake, all passed on the model alone. So each intent has passed on this version, but not all in one run.
+
+An earlier try with the new tool failed #2, "get me a light jain lunch": the word "lunch" sent the model to `suggest_dishes`, where it stopped with a list. Now that tool, like an exact search match, has to be followed by an action unless the user asked for options.
+
+The first full run, on 2026-12-24, scored 35 of 40, also with no constraint violations. The transcripts of all three full runs are in `evals/results/`. What failed then, and what changed:
 
 - #6, #15: Genie answered English messages in Hinglish. Code now names the reply language each turn (`replyLanguage()` in `understand.ts`). The checker also did not know "nahi" as a no.
 - #16, #37: it listed options for a clear request instead of showing a preview. Asking for this in the prompt was not enough, so after an exact match the next step now has to be a tool call.
