@@ -3,6 +3,7 @@
  * which limits the user stated, whether they said yes, and whether there is enough to act on.
  */
 import { ALLERGEN_WORDS, normalizeAllergens, type Diet } from "../domain/safety.ts";
+import type { Mood } from "../domain/weather.ts";
 
 export interface Stated {
   avoid_allergens: string[];
@@ -134,15 +135,16 @@ export function decide(text: string, s: { cartEmpty: boolean; hasHistory: boolea
 }
 
 /** "What do you have?" or "suggest something" wants a choice. Anything else that finds an exact match wants an order. */
-export const wantsOptions = (text: string) => /\?|\b(suggest|recommend|options?|show|list|menu|which|what|compare|kya|batao|dikhao)\b/i.test(text);
+export const wantsOptions = (text: string) => asksForWeatherFood(text) || /\?|\b(suggest|recommend|options?|show|list|menu|which|what|compare|kya|batao|dikhao)\b/i.test(text);
 
-// ---------- time of day ----------
+// ---------- weather ----------
 
-export function mealSlot(now = new Date()): { slot: string; cuisines: string[] } {
-  const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(now));
-  if (hour >= 5 && hour < 11) return { slot: "breakfast", cuisines: ["South Indian"] };
-  if (hour >= 11 && hour < 16) return { slot: "lunch", cuisines: ["Healthy", "North Indian", "South Indian"] };
-  if (hour >= 16 && hour < 19) return { slot: "evening snack", cuisines: ["Street Food"] };
-  if (hour >= 19 && hour < 23) return { slot: "dinner", cuisines: ["Biryani", "North Indian", "Chinese"] };
-  return { slot: "late-night bite", cuisines: ["Desserts", "Street Food"] };
+/** The weather as the user describes it: "it's raining", "bahut garmi hai". Food can be hot too, so "hot" alone does not count. */
+export function weatherIn(text: string): Mood | undefined {
+  const t = text.toLowerCase();
+  if (/\b(rain|rains|raining|rainy|monsoon|baa?rish)\b/.test(t)) return "rain";
+  if (/\b(garmi|heat ?wave|(hot|sunny) (day|weather|outside|afternoon)|(so|very|too) hot (today|outside))\b/.test(t)) return "hot";
+  if (/\b(thand|sardi|winter|chilly|(cold|cool) (day|weather|outside|evening|night)|(so|very|too) cold (today|outside))\b/.test(t)) return "cold";
+  return undefined;
 }
+export const asksForWeatherFood = (text: string) => weatherIn(text) !== undefined || /\b(weather|mausam)\b/i.test(text);

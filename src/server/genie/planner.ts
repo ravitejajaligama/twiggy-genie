@@ -3,13 +3,14 @@
  * key is configured or the provider is down, and gives the evals a free, repeatable baseline.
  */
 import type { SearchResult } from "../domain/search.ts";
+import type { Suggestions } from "../domain/suggestions.ts";
 import { tokenize } from "../domain/words.ts";
 import { rupees } from "../domain/money.ts";
 import type { Cart, CartLine } from "../domain/cart.ts";
 import type { History, Order, Preview } from "../domain/orders.ts";
 import type { Memory, Offer, TurnGuard } from "./session.ts";
 import type { ToolResult } from "./mcpClient.ts";
-import { contentWords, isHinglish, isPlainNo, mealSlot, readLimits, type Decision } from "./understand.ts";
+import { asksForWeatherFood, contentWords, isHinglish, isPlainNo, readLimits, weatherIn, type Decision } from "./understand.ts";
 
 interface Vocabulary { food: Set<string>; place: Set<string> }
 export interface PlannerInput { text: string; guard: TurnGuard; memory: Memory; cart: Cart; decision: Decision; vocabulary: Vocabulary; firstTurn: boolean }
@@ -139,6 +140,7 @@ export async function runPlanner({ text, guard, memory, cart, decision, vocabula
       ...(/\b(cheap|cheapest|sasta)\b/i.test(text) ? { sort: "price" } : /\b(fast|fastest|quick|quickest|jaldi)\b/i.test(text) ? { sort: "eta" } : /\b(best|top)\b/i.test(text) ? { sort: "rating" } : {}),
     };
     const hasLimits = Object.keys(filters).length > 0 || limits.avoid_allergens.length > 0 || limits.diet !== undefined;
+    if (asksForWeatherFood(text) && !queryIsKnown) return suggestForNow(filters);
     if (!firstTurn && query && !queryIsKnown)
       return "Sorry, I didn't follow that. You can name a dish or cuisine, change the cart (\"make it two\", \"remove the dosa\"), or ask me to suggest something.";
     if (!query && (!hasLimits || /\b(suggest|recommend|surprise)/i.test(text))) return suggestForNow(filters);
@@ -172,14 +174,14 @@ export async function runPlanner({ text, guard, memory, cart, decision, vocabula
     return `${why}\n\nThe closest options that are safe for you:\n${listOffers(options)}\n\nWhich one should I add?`;
   }
 
-  async function suggestForNow(filters: Record<string, unknown>): Promise<string> {
-    const { slot, cuisines } = mealSlot();
-    const options: Offer[] = [];
-    for (const cuisine of cuisines) options.push(...toOffers((await guard.call("search_restaurants", { cuisine, ...filters })).data, 1).slice(0, cuisines.length > 1 ? 1 : 3));
-    if (options.length < 3) options.push(...toOffers((await guard.call("search_restaurants", filters)).data, 1).filter((o) => !options.some((p) => p.dish_id === o.dish_id)));
-    if (!options.length) return "Nothing open right now fits your limits.";
-    memory.offers = options.slice(0, 3);
-    return `For a ${slot}, these look good:\n${listOffers(memory.offers)}\n\nWhich one should I add?`;
+  async function suggestForNow({ sort: _, ...filters }: Record<string, unknown>): Promise<string> {
+    const weather = weatherIn(text);
+    const { data, error } = await guard.call("suggest_dishes", { ...filters, ...(weather ? { weather } : {}) });
+    if (error) return error.message;
+    const { picks, reason } = data as Suggestions;
+    if (!picks.length) return "Nothing open right now fits your limits.";
+    memory.offers = picks.map(({ dish_id, name, price, restaurant }) => ({ dish_id, name, price, restaurant, quantity: 1 }));
+    return `${reason}. These look good:\n${listOffers(memory.offers)}\n\nWhich one should I add?`;
   }
 
   async function theUsual(): Promise<string> {

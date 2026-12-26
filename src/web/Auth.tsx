@@ -24,6 +24,17 @@ export function Auth({ onDone }: { onDone: (u: User) => void }) {
     }
   };
 
+  const lookAround = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      onDone((await api<{ user: User }>("/auth/guest", "POST")).user);
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
   return (
     <main className="auth">
       <section className="pitch">
@@ -42,6 +53,7 @@ export function Auth({ onDone }: { onDone: (u: User) => void }) {
         <button className="primary" disabled={busy}>{signingUp ? "Create account" : "Log in"}</button>
         <p className="hint">{signingUp ? "Already have an account?" : "New to Twiggy?"}{" "}
           <button type="button" className="link" onClick={() => { setSigningUp(!signingUp); setError(""); }}>{signingUp ? "Log in" : "Create an account"}</button></p>
+        <p className="hint">Just looking? <button type="button" className="link" disabled={busy} onClick={lookAround}>Try it without an account</button></p>
       </form>
     </main>
   );

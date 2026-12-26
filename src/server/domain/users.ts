@@ -68,13 +68,25 @@ export async function logIn(db: Db, creds: { email: string; password: string }):
   return user.id;
 }
 
-export async function createEvalUser(db: Db, profile: ProfileInput): Promise<string> {
+/** A user without a login: the evals and "Try it without an account". */
+export async function createEvalUser(db: Db, profile: ProfileInput, name = "Eval user"): Promise<string> {
   return db.tx(async (q) => {
     const id = newId("usr");
-    await q.query("INSERT INTO users (id, name) VALUES ($1, 'Eval user')", [id]);
+    await q.query("INSERT INTO users (id, name) VALUES ($1, $2)", [id, name]);
     await saveProfile(q, id, profile);
     return id;
   });
+}
+
+/** Public on purpose, for reviewers. It is an ordinary account with no rights beyond its own cart and orders. */
+export const DEMO_LOGIN = { email: "demo@twiggy.example", password: "order-a-dosa" };
+export const DEMO_PROFILE = { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500, address_line: "12 Residency Road" };
+
+export async function ensureDemoUser(db: Db) {
+  const profile = ProfileInput.parse(DEMO_PROFILE);
+  const [existing] = await db.query("SELECT id FROM users WHERE email = $1", [DEMO_LOGIN.email]);
+  if (existing) await updateProfile(db, existing.id, profile); // undo what the last visitor changed
+  else await signUp(db, "Demo", DEMO_LOGIN, profile);
 }
 
 export const updateProfile = (db: Db, userId: string, profile: ProfileInput) => db.tx((q) => saveProfile(q, userId, profile));

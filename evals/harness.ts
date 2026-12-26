@@ -89,6 +89,6 @@ export async function target(): Promise<{ base: string; close(): Promise<void> }
   if (process.env.BASE_URL) return { base: process.env.BASE_URL.replace(/\/$/, ""), close: async () => {} };
   const [{ startServer }, { openDb }, { pickLlm }] = await Promise.all([
     import("../src/server/index.ts"), import("../src/server/db.ts"), import("../src/server/genie/llm.ts")]);
-  const server = await startServer({ db: await openDb(), llm: pickLlm(), port: 0 });
+  const server = await startServer({ db: await openDb(), llm: pickLlm(), port: 0, weather: async () => null });
   return { base: server.url, close: server.close };
 }

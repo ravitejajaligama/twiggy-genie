@@ -39,7 +39,7 @@ export const saveConversation = (db: Db, c: Conversation) =>
 
 const CART_TOOLS = new Set(["add_to_cart", "update_cart_item", "preview_order"]);
 const MUTATING = new Set([...CART_TOOLS, "clear_cart", "place_order", "cancel_order"]);
-const SAFE_TOOLS = new Set(["search_restaurants", "get_menu"]);
+const SAFE_TOOLS = new Set(["search_restaurants", "suggest_dishes", "get_menu"]);
 
 /**
  * Sits between the agent (model or planner) and the MCP server for one user message. It adds the
@@ -51,7 +51,7 @@ export class TurnGuard {
   readonly limits: Limits;
   readonly maxEta?: number;
   mutated = false;
-  /** A search in this turn found exactly what was asked for. */
+  /** This turn found something that can be ordered as asked. */
   foundExact = false;
   private readonly awaiting: Memory["awaitingYes"];
   private readonly memory: Memory;
@@ -100,13 +100,15 @@ export class TurnGuard {
     if (this.limits.diet) args.diet = this.limits.diet;
     const max = this.limits.max_total;
     if (max && CART_TOOLS.has(name)) args.max_total = max;
-    if (max && name === "search_restaurants") args.max_price = Math.min(Number(args.max_price ?? max), max);
-    if (this.maxEta && name === "search_restaurants") args.max_eta_minutes ??= this.maxEta;
+    const finds = name === "search_restaurants" || name === "suggest_dishes";
+    if (max && finds) args.max_price = Math.min(Number(args.max_price ?? max), max);
+    if (this.maxEta && finds) args.max_eta_minutes ??= this.maxEta;
     return args;
   }
 
   private remember(name: string, args: Record<string, unknown>, { data, error }: ToolResult) {
     if (name === "search_restaurants" && data?.match === "exact" && data.total_dishes > 0) this.foundExact = true;
+    if (name === "suggest_dishes" && data?.picks.length) this.foundExact = true; // the agent loop lets it stop here if the user wanted options
     if (name === "preview_order" && data) this.memory.awaitingYes = { confirmation_id: data.confirmation_id };
     if (name === "place_order" && error?.code === "RECONFIRMATION_REQUIRED")
       this.memory.awaitingYes = { confirmation_id: String(args.confirmation_id), reconfirmation_id: error.reconfirmation_id };

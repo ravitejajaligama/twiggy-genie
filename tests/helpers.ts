@@ -4,10 +4,11 @@ import { MockLanguageModelV4 } from "ai/test";
 import { openDb } from "../src/server/db.ts";
 import type { Llm } from "../src/server/genie/llm.ts";
 import { startServer } from "../src/server/index.ts";
+import type { WeatherOf } from "../src/server/domain/weather.ts";
 
-export async function testServer(llm: Llm | null = null) {
+export async function testServer(llm: Llm | null = null, weather: WeatherOf = async () => null) {
   const db = await openDb();
-  return { db, ...(await startServer({ db, llm, port: 0 })) };
+  return { db, ...(await startServer({ db, llm, port: 0, weather })) };
 }
 
 export type Scripted = { text?: string; call?: { name: string; args: Record<string, unknown> } };

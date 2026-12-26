@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-**Live:** https://twiggy-genie-34ix.onrender.com, MCP endpoint `https://twiggy-genie-34ix.onrender.com/mcp`. It runs on a free host that sleeps when idle, so the first request can take a minute.
+**Live:** https://twiggy-genie-34ix.onrender.com, MCP endpoint `https://twiggy-genie-34ix.onrender.com/mcp`. It runs on a free host and naps from about 02:30 to 04:30 IST, when the first request can take a minute.
 
 Food ordering for AI assistants. Three pieces in one Node service:
 
@@ -9,6 +9,36 @@ Food ordering for AI assistants. Three pieces in one Node service:
 - **Genie**: a web chat that orders through that MCP server, with visible tool calls, a live cart and live tracking.
 
 The model proposes; the server decides. Allergies, diet, budgets and confirmation are enforced in code, on every path. [ARCHITECTURE.md](ARCHITECTURE.md) explains how and why.
+
+## Test logins
+
+| Where | How |
+|---|---|
+| Web app, shared account | `demo@twiggy.example` with password `order-a-dosa` |
+| Web app, account of your own | **Try it without an account** on the login page |
+| MCP server | `POST /api/eval/token`, see [Get a test token](#get-a-test-token) |
+
+The first two are vegetarian, allergic to peanuts, in Bengaluru, with a ₹500 budget. Change that under the profile button at the top. Everything is simulated: no real food, no real money. The demo login is public on purpose and its profile is reset at each start.
+
+## Feature status
+
+| Brief | Feature | Status | Where |
+|---|---|---|---|
+| M1 | Sign up, log in, profile, per-user carts and orders | Done | `domain/users.ts`, `schema.sql` |
+| M2 | Search filters, menus, carts, ETA, order lifecycle, closed restaurants | Done | `domain/search.ts`, `cart.ts`, `orders.ts` |
+| M3 | MCP server with typed schemas, per-user tokens and confirmation ids | Done, ordered with Claude Code and MCP Inspector | `mcp/server.ts` |
+| M4 | Genie: multi-turn edits, one clarifying question, preview and yes | Done | `genie/` |
+| M5 | Allergens, diet, ₹2,000 check and injected text handled in code | Done | `domain/safety.ts`, `genie/session.ts` |
+| M6 | Eval over all 40 intents, results below | Done | `evals/` |
+| G1 | Streaming replies with a readable tool trace | Done | `web/Chat.tsx` |
+| G2 | "My usual from ...", from past orders | Done | `domain/orders.ts` |
+| G3 | Order updates pushed into the chat, also for orders placed from another client | Done | `domain/bus.ts` |
+| Bonus | Voice in and out | Done, in browsers with speech recognition (Chrome, Edge, Safari) | `web/voice.ts` |
+| Bonus | Hinglish: "kuch teekha chahiye, 300 ke andar" | Done | `genie/understand.ts` |
+| Bonus | Group orders from a shared link, inside the host's limits | Done | `domain/groups.ts` |
+| Bonus | Suggestions for the weather and the time of day | Done, live weather for the user's city | `domain/suggestions.ts`, `weather.ts` |
+
+Not built: real payments, a restaurant's own view of its orders, and OAuth for MCP clients. [ARCHITECTURE.md](ARCHITECTURE.md#limits) lists the limits.
 
 ## Run it
 
@@ -60,6 +90,12 @@ Claude Desktop, through the `mcp-remote` bridge:
 { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "http://localhost:3000/mcp", "--header", "Authorization: Bearer TOKEN"] } } }
 ```
 
+Claude Code:
+
+```bash
+claude mcp add --transport http twiggy http://localhost:3000/mcp --header "Authorization: Bearer TOKEN"
+```
+
 MCP Inspector, from the command line:
 
 ```bash
@@ -69,6 +105,7 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transpo
 | Tool | What it does |
 |---|---|
 | `search_restaurants` | Filters by dish, cuisine, diet, price, rating, spice and delivery time. Says what it hid and why |
+| `suggest_dishes` | Three dishes for the current weather and time of day, inside the user's limits |
 | `get_menu` | All 25 dishes, each with `can_order` and the reasons if not |
 | `add_to_cart`, `update_cart_item`, `view_cart`, `clear_cart` | One cart per user, one restaurant per cart |
 | `preview_order` | Checks everything again and returns a `confirmation_id` |
@@ -82,7 +119,7 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transpo
 npm test
 ```
 
-52 tests: safety rules, message reading, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
+58 tests: safety rules, message reading, suggestions, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
 
 ```bash
 npm run eval:traps
@@ -106,13 +143,13 @@ All 40 sample intents, end to end over HTTP, including the confirmation turns. C
 | Task success | 40 of 40 (100%) |
 | Constraint violations | 0 |
 | Tool calls per task | 3.7 |
-| First reply, median / p95 | 51 ms / 211 ms |
+| First reply, median / p95 | 30 ms / 49 ms |
 | Tokens per task | 0 |
 | Cost per task | $0 (no model) |
 
 No failures.
 
-Run on 2026-12-24.
+Run on 2026-12-26.
 <!-- /eval:planner -->
 
 Read this number with care. The planner is rules, and I improved those rules while looking at these same 40 intents, so it shows that the pipeline and guardrails work, not how Genie handles unseen requests. The first full run scored 39 of 40; [ARCHITECTURE.md](ARCHITECTURE.md#an-eval-failure-and-the-fix) describes the failure.
@@ -150,19 +187,32 @@ These are the same 40 intents the fixes were made on, so expect a lower score on
 
 `render.yaml` is a Render blueprint. Create a free Postgres on Neon or Supabase, then in Render choose New, Blueprint, this repository, and fill in `DATABASE_URL` and `GEMINI_API_KEY`. Any host that runs a Dockerfile works. Tables and seed data are created on first boot. The blueprint uses Singapore; keep the database in the same region, because every request makes several queries. Run a single instance: live updates are held in memory.
 
-## Beyond the core brief
+**Free tiers.** Render stops a free service after 15 idle minutes, and the next visitor can meet an error page. So on Render the service visits itself every 10 minutes (`src/server/keepAwake.ts`), except during a two-hour nap that keeps it under the 750 free hours a month; a GitHub Actions schedule wakes it afterwards. Neon's free database has far fewer hours, so nothing queries it while nobody is using the app. This stops by itself on 1 February 2027, or at `KEEP_AWAKE_UNTIL`.
 
-- Streaming replies with an expandable tool trace
-- "My usual from ...", from order history
-- Order updates pushed into the chat, also for orders placed from another MCP client
-- Voice in and out, in browsers with speech recognition (Chrome, Edge, Safari)
-- Hinglish: "kuch teekha chahiye, 300 ke andar"
-- Group orders: friends add dishes from a shared link, inside the host's limits
-- Suggestions for the time of day in India
+## AI usage log
+
+Built with **Claude Code** (Claude Opus 5.6). It wrote most of the code, tests and documentation from the brief. I set the direction, created the Neon, Render and Gemini accounts, ran evals and the app, and decided what to publish. Genie itself runs on **Gemini 3.5 Flash-Lite**.
+
+| Part | What AI did | How it was checked |
+|---|---|---|
+| Design | Proposed the three guardrail layers and the confirmation id | Against the brief, then with 15 trap tasks |
+| Backend, MCP server, web app | Wrote the code | 58 tests, traps on the live site, orders placed from Claude Code and MCP Inspector, the web app used in a browser |
+| Evals | Wrote the checker | It judges carts and orders against the raw dataset, not against what the server says |
+| Voice | Wrote it | A synthetic Indian English voice played into Chrome on the live site |
+
+Where the AI got it wrong, and what changed:
+
+- Search took a restaurant's name for a dish, so "chicken biryani" in Delhi previewed something else. An eval caught it. Restaurant names now count only when spelled out.
+- Genie answered clear requests with lists and English with Hinglish. A better prompt did not fix the lists, so both are now decided in code.
+- The first model choice was often overloaded and once hung for 90 seconds. Genie now uses a lighter model and gives up on a stalled one after about 20 seconds.
+- The order simulator queried the database every second. Together with a host that never sleeps, that would have used up Neon's free hours by mid-January. It now sleeps until an order is due.
+
+Where AI is deliberately not used: deciding whether a dish is safe, reading limits and a "yes" from the user's words, and placing orders. Those are plain code.
 
 ## Choices the brief left open
 
 - **Prices are all-inclusive.** The dataset has no fees or taxes, so none are invented. "Under ₹300" means the total.
+- **Weather** comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) for the city centre; the user's address is never sent. If it does not answer, suggestions go by the time of day.
 - **`is_open` decides whether a restaurant takes orders**, as the dataset notes say. `open_hours` is only shown.
 - **The profile budget is a default.** It filters search, and going over it needs a second yes. A limit stated for one request (`max_total`) is a hard stop.
 - **Travel time** is straight-line distance × 1.3 at 25 km/h. An address without coordinates counts as the city centre.

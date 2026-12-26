@@ -14,12 +14,13 @@ import { createGroupLink, groupAdd, groupView } from "../domain/groups.ts";
 import { cancelOrder, orderHistory, placeOrder, previewOrder, trackOrder } from "../domain/orders.ts";
 import { DIETS } from "../domain/safety.ts";
 import { search } from "../domain/search.ts";
+import { suggestNow } from "../domain/suggestions.ts";
 import {
-  createEvalUser, Credentials, issueToken, logIn, ProfileInput, revokeMcpTokens, revokeToken, signUp, updateProfile, userById, userByToken, type User,
+  createEvalUser, Credentials, DEMO_PROFILE, issueToken, logIn, ProfileInput, revokeMcpTokens, revokeToken, signUp, updateProfile, userById, userByToken, type User,
 } from "../domain/users.ts";
+import type { WeatherOf } from "../domain/weather.ts";
 import { runTurn } from "../genie/agent.ts";
 import type { Llm } from "../genie/llm.ts";
-import { mealSlot } from "../genie/understand.ts";
 import { createMcpServer } from "../mcp/server.ts";
 
 const SESSION_COOKIE = "twiggy_session";
@@ -42,7 +43,7 @@ function openSse(res: Response) {
   return (event: unknown) => void res.write(`data: ${JSON.stringify(event)}\n\n`);
 }
 
-export function createApp({ db, llm, mcpUrl }: { db: Db; llm: Llm | null; mcpUrl: string }) {
+export function createApp({ db, llm, weather, mcpUrl }: { db: Db; llm: Llm | null; weather: WeatherOf; mcpUrl: string }) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
@@ -74,7 +75,7 @@ export function createApp({ db, llm, mcpUrl }: { db: Db; llm: Llm | null; mcpUrl
       return;
     }
     // Stateless: a fresh server per request, so there is no session to hijack or lose on restart.
-    const server = createMcpServer(db, user.id);
+    const server = createMcpServer(db, user.id, weather);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => { void transport.close(); void server.close(); });
     await server.connect(transport as Parameters<typeof server.connect>[0]);
@@ -92,9 +93,11 @@ export function createApp({ db, llm, mcpUrl }: { db: Db; llm: Llm | null; mcpUrl
     return userById(db, userId);
   };
 
+  // Hosts call this every few seconds. The catalogue never changes, so only the first call wakes the database.
+  let dishCount: number | undefined;
   app.get("/api/health", async (_req, res) => {
-    const [row] = await db.query("SELECT count(*)::int AS dishes FROM dishes");
-    res.json({ ok: true, dishes: row!.dishes, engine: llm?.name ?? "planner" });
+    dishCount ??= (await db.query("SELECT count(*)::int AS n FROM dishes"))[0]!.n as number;
+    res.json({ ok: true, dishes: dishCount, engine: llm?.name ?? "planner", up_seconds: Math.round(process.uptime()) });
   });
 
   app.post("/api/eval/token", limit(300), async (req, res) => {
@@ -109,6 +112,10 @@ export function createApp({ db, llm, mcpUrl }: { db: Db; llm: Llm | null; mcpUrl
   app.post("/api/auth/login", limit(20), async (req, res) => {
     const body = z.object({ email: z.string().max(200), password: z.string().max(200) }).parse(req.body);
     res.json({ user: await startSession(res, await logIn(db, body)) });
+  });
+  /** "Try it without an account": a fresh user each time, so visitors do not share a cart. */
+  app.post("/api/auth/guest", limit(20), async (_req, res) => {
+    res.status(201).json({ user: await startSession(res, await createEvalUser(db, ProfileInput.parse(DEMO_PROFILE), "Guest")) });
   });
   app.post("/api/auth/logout", auth, async (req, res) => {
     await revokeToken(db, req.token);
@@ -179,11 +186,8 @@ export function createApp({ db, llm, mcpUrl }: { db: Db; llm: Llm | null; mcpUrl
   // ---------- Genie ----------
 
   app.get("/api/suggestions", auth, async (req, res) => {
-    const { slot, cuisines } = mealSlot();
-    const { city } = req.user;
-    const [restaurants, dishes, { usuals }] = await Promise.all([restaurantsIn(db, city), dishesIn(db, city), orderHistory(db, req.user.id)]);
-    const picks = cuisines.flatMap((cuisine) => search(req.user, { cuisine, limit: 1 }, restaurants, dishes).restaurants.map((r) => ({ dish: r.matching_dishes[0]!.name, restaurant: r.name })));
-    res.json({ slot, picks, usual: usuals[0] ?? null });
+    const [now, { usuals }] = await Promise.all([suggestNow(db, req.user, weather), orderHistory(db, req.user.id)]);
+    res.json({ ...now, usual: usuals[0] ?? null });
   });
 
   // The per-address cap protects a paid model key: eval tokens are free to create, so a per-user cap is not enough.

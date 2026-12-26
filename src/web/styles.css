@@ -20,6 +20,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .quiet { color: var(--muted); padding: .3rem .5rem; } .quiet:hover { background: var(--leaf-soft); color: var(--ink); }
 .link { padding: 0; border: 0; border-radius: 3px; color: var(--leaf); text-decoration: underline; text-underline-offset: 3px; }
 .hint { color: var(--muted); font-size: .9rem; } .error { color: var(--chilli); } .ok { color: var(--leaf); min-height: 1.5em; } .warn { color: var(--amber-ink); font-weight: 500; }
+.hint a { color: inherit; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .center { min-height: 100dvh; display: grid; place-items: center; }
 .wordmark { font: 700 1.5rem/1 var(--display); color: var(--leaf); display: inline-flex; align-items: baseline; gap: .4rem; }

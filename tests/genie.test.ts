@@ -108,12 +108,17 @@ test("one user cannot open another user's conversation", async () => {
 });
 
 test("after an exact match the model has to act, unless the user asked for options", async () => {
-  const choices = async (text: string) => {
+  const choices = async (text: string, first: Scripted = { call: { name: "search_restaurants", args: { query: "dosa" } } }) => {
     const from = seen.length;
-    script({ call: { name: "search_restaurants", args: { query: "dosa" } } }, { call: { name: "add_to_cart", args: { dish_id: cheap.id } } }, { text: "Added." });
+    script(first, { call: { name: "add_to_cart", args: { dish_id: cheap.id } } }, { text: "Added." });
     await chat(server.url, await evalToken(server.url, profile), text);
     return seen.slice(from).map((s) => s.options.toolChoice?.type);
   };
   assert.deepEqual(await choices("dosa under 400"), ["auto", "required", "auto"]);
   assert.deepEqual(await choices("what dosa do you have?"), ["auto", "auto", "auto"]);
+  // Regression: "lunch" once sent the model to suggest_dishes, where it stopped with a list.
+  const first = { call: { name: "suggest_dishes", args: {} } };
+  assert.deepEqual(await choices("get me a light lunch", first), ["auto", "required", "auto"]);
+  assert.deepEqual(await choices("suggest a light lunch", first), ["auto", "auto", "auto"]);
+  assert.deepEqual(await choices("something for this weather", first), ["auto", "auto", "auto"]);
 });

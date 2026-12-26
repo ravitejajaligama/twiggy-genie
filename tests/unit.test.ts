@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { distanceKm, etaMinutes, travelMinutes } from "../src/server/domain/geo.ts";
 import { normalizeAllergens, normalizeDiet, tighten, violations, type SafetyDish } from "../src/server/domain/safety.ts";
-import { decide, isPlainYes, mealSlot, readLimits, replyLanguage } from "../src/server/genie/understand.ts";
+import { mealSlot } from "../src/server/domain/suggestions.ts";
+import { readWeather } from "../src/server/domain/weather.ts";
+import { decide, isPlainYes, readLimits, replyLanguage, weatherIn } from "../src/server/genie/understand.ts";
 
 const dish = (d: Partial<SafetyDish>): SafetyDish => ({ name: "Plain Rice", veg_type: "veg", jain_friendly: true, allergens: [], ...d });
 
@@ -89,4 +91,15 @@ describe("reading a message", () => {
     assert.equal(mealSlot(new Date("2026-12-25T03:00:00Z")).slot, "breakfast"); // 08:30 IST
     assert.equal(mealSlot(new Date("2026-12-25T15:00:00Z")).slot, "dinner"); // 20:30 IST
   });
+});
+
+test("weather codes and weather words", () => {
+  assert.deepEqual(readWeather(63, 24.4), { condition: "rain", temperature_c: 24, mood: "rain" });
+  assert.equal(readWeather(95, 30).mood, "rain");
+  assert.equal(readWeather(0, 35).mood, "hot");
+  assert.equal(readWeather(3, 15).mood, "cold");
+  assert.equal(readWeather(1, 26).mood, null);
+  assert.equal(weatherIn("it's raining, suggest something"), "rain");
+  assert.equal(weatherIn("bahut garmi hai yaar"), "hot");
+  assert.equal(weatherIn("hot and spicy noodles"), undefined);
 });

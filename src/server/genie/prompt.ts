@@ -1,8 +1,8 @@
 import type { Cart } from "../domain/cart.ts";
+import { mealSlot } from "../domain/suggestions.ts";
 import type { User } from "../domain/users.ts";
 import type { Memory } from "./session.ts";
 import type { Decision } from "./understand.ts";
-import { mealSlot } from "./understand.ts";
 
 const RULES = `You are Genie, the ordering assistant of Twiggy, an Indian food delivery app. You order food with tools.
 
@@ -14,6 +14,7 @@ How to work
 - After any cart change call preview_order again, so the user always sees the current cart.
 - "make it two" sets quantity 2 with update_cart_item. For a swap, look for the replacement in the same restaurant first, add it, then remove the old dish.
 - For "my usual" call get_order_history first.
+- Only when the user asks you to suggest something, or mentions the weather, call suggest_dishes, offer its picks with prices and say why they fit, without filling the cart. "A light lunch" is not that: it is a clear request, so search and act.
 
 Honesty
 - Read \`match\` and \`notes\` in search results. If the exact dish or restaurant does not exist, or is hidden because of an allergy, diet, price or closing time, say so plainly and offer two or three options.

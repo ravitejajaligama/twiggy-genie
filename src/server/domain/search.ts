@@ -107,6 +107,8 @@ function find(user: User, input: SearchInput, restaurants: Restaurant[], dishes:
   });
 
   const notes: string[] = [];
+  const shown = results.reduce((sum, r) => sum + r.matching_dishes.length, 0);
+  if (shown < hits.length) notes.push(`Showing the best ${shown} of ${hits.length} matching dishes. Add filters, raise \`limit\` or use get_menu to see others.`);
   if (match === "none") notes.push(`Nothing in ${user.city} is called that. Say so; do not substitute silently.`);
   if (match === "partial") notes.push(`No exact match in ${user.city}. These are only the closest names; tell the user before choosing one.`);
   if (hidden.allergen) notes.push(`${hidden.allergen} matching dishes hidden: ${[...hiddenReasons].join(", ")}.`);

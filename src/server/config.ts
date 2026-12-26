@@ -15,4 +15,7 @@ export const config = {
   reconfirmAbove: 2000,
   /** 1 = a full delivery takes about 3 minutes of real time. */
   simulatorSpeed: num(env.SIM_SPEED, 1),
+  /** Render sets this. Elsewhere it is empty and nothing is kept awake. */
+  publicUrl: env.RENDER_EXTERNAL_URL,
+  keepAwakeUntil: new Date(env.KEEP_AWAKE_UNTIL || "2027-02-01T00:00:00+05:30"),
 };

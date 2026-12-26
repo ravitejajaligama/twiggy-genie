@@ -82,6 +82,7 @@ export async function placeOrder(db: Db, userId: string, input: { confirmation_i
       { reconfirmation_id: outcome.reconfirmation, total: outcome.total });
   publish(userId, { type: "cart" });
   announce(userId, outcome.order);
+  wakeSimulator();
   return outcome.order;
 }
 
@@ -142,15 +143,50 @@ export async function advanceOrders(db: Db, userId?: string) {
   }
 }
 
-export function startSimulator(db: Db): () => void {
-  let running = false;
-  const timer = setInterval(async () => {
-    if (running) return;
-    running = true;
-    await advanceOrders(db).catch((error) => console.error("simulator:", error.message));
-    running = false;
-  }, 1000);
-  return () => clearInterval(timer);
+const RETRY_SECONDS = 30;
+const simulators = new Set<() => void>();
+/** Tells the simulator that there is a new order to move along. */
+const wakeSimulator = () => simulators.forEach((wake) => wake());
+
+/**
+ * Sleeps until the next order is due, and does not touch the database while nothing is on its way.
+ * Free Postgres hosts bill the hours a database is awake, so polling would use up the month.
+ */
+export function startSimulator(db: Db): () => Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  let running: Promise<void> | undefined;
+  let again = false;
+  let stopped = false;
+
+  const step = async () => {
+    let seconds: number | null = RETRY_SECONDS;
+    try {
+      await advanceOrders(db);
+      const [next] = await db.query("SELECT extract(epoch FROM min(next_at) - now())::float8 AS seconds FROM orders WHERE next_at IS NOT NULL");
+      seconds = next!.seconds;
+    } catch (error) {
+      if (!stopped) console.error("simulator:", (error as Error).message);
+    }
+    if (seconds !== null && !stopped) timer = setTimeout(wake, Math.max(50, seconds * 1000 + 20));
+  };
+  const wake = () => {
+    if (stopped) return;
+    if (running) { again = true; return; }
+    clearTimeout(timer);
+    running = step().finally(() => {
+      running = undefined;
+      if (again) { again = false; wake(); }
+    });
+  };
+
+  simulators.add(wake);
+  wake(); // orders left over from before a restart
+  return async () => {
+    stopped = true;
+    simulators.delete(wake);
+    clearTimeout(timer);
+    await running;
+  };
 }
 
 async function latestOrderId(q: Queryable, userId: string): Promise<string> {

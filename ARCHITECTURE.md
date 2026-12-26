@@ -4,7 +4,7 @@
  Browser (React)          Claude, Cursor, Inspector
    | REST, SSE                     | Streamable HTTP + bearer token
    v                               v
- Genie agent ---- MCP client ---> /mcp   (12 typed tools)
+ Genie agent ---- MCP client ---> /mcp   (13 typed tools)
    |  TurnGuard                    |
    |                               v
    |  REST ----------------->  domain/   safety, search, cart, orders
@@ -17,7 +17,7 @@ One Node process, TypeScript run directly by Node, one Postgres (or the embedded
 
 | Folder | Holds |
 |---|---|
-| `src/server/domain` | Rules: `safety.ts` (diet and allergens), `search.ts`, `cart.ts`, `orders.ts` (confirmation, lifecycle), `users.ts` |
+| `src/server/domain` | Rules: `safety.ts` (diet and allergens), `search.ts`, `cart.ts`, `orders.ts` (confirmation, lifecycle), `suggestions.ts` and `weather.ts`, `users.ts` |
 | `src/server/mcp` | Tool definitions with input and output schemas |
 | `src/server/genie` | Agent loop, `understand.ts` (limits, yes, ask or act), `session.ts` (TurnGuard), planner, prompt |
 | `src/server/http` | Express routes, sessions, SSE |
@@ -67,11 +67,28 @@ Now a restaurant name only counts when the query spells out at least two words o
 
 **Isolation.** No tool or route takes a user id: it always comes from the token, and every query filters on it. Someone else's order answers "not found". Passwords use scrypt with a salt. The web session is an HttpOnly, SameSite=Lax cookie, and `/mcp` accepts only the header, never the cookie.
 
-**Order lifecycle.** Each order stores when its next step is due. A one-second loop moves due orders on, and reading an order catches it up first, so a restart or a sleeping host only delays the simulator.
+**Order lifecycle.** Each order stores when its next step is due. The simulator sleeps until the earliest one, moves it on and sleeps again; with nothing on its way it makes no queries at all. Reading an order catches it up first, so a restart or a sleeping host only delays the simulator.
 
 ## The agent loop
 
 Genie connects to `/mcp` over HTTP like any other client, so it cannot use a shortcut other assistants lack. The AI SDK streams the reply and runs up to 10 steps, one tool at a time because cart edits have an order. Full tool results are kept for three turns, then only the words. If the provider fails before anything changed, the built-in planner answers and says so. If the cart had already changed, Genie stops and tells the user instead of repeating the work.
+
+## Suggestions
+
+`suggestNow()` answers "what suits this moment" for the web app, for Genie and for outside assistants through `suggest_dishes`. The weather picks cuisines first (rain: street food, Chinese; hot: healthy, desserts; cold: North Indian, biryani), then the time of day in India. The picks come from the same `search()` as everything else, so allergens, diet, budget and closed restaurants are already dealt with. What the user says about the weather beats the forecast. The forecast is cached for 30 minutes and given 2.5 seconds, and nothing breaks without it.
+
+## Trade-offs
+
+| Chosen | Instead of | Why | Cost |
+|---|---|---|---|
+| Limits read from chat with patterns | Asking the model to extract them | Same words, same result, and it cannot be talked out of it | Unusual phrasing can be missed; the profile still holds |
+| Rebuilt restaurant descriptions | Filtering bad text | No filter to get around | Honest descriptions lose their colour too |
+| A strict "plain yes" | Letting the model judge consent | A wrong order is worse than one more question | "Yes, and add a lassi" needs a second yes |
+| Genie calls its own `/mcp` over HTTP | Calling the functions directly | One set of rules, and the MCP server is used all day | A few milliseconds per call |
+| One process, updates in memory | A queue or Postgres `LISTEN` | Nothing extra to run, fits a free host | One instance only |
+| Stateless MCP | Sessions | Survives restarts, nothing to hijack | No server-pushed MCP messages |
+| A small, cheap model | A larger one | Quick and cheap, because safety does not rest on it | Sometimes needs a push from code |
+| Falling back to a rule-based planner | An error message | Ordering still works when the provider is down | Simpler conversation |
 
 ## Limits
 

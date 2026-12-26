@@ -4,13 +4,14 @@ export const canListen = Boolean(Recognition);
 export const canSpeak = "speechSynthesis" in globalThis;
 
 export function listen(onText: (text: string, final: boolean) => void, onEnd: (error?: string) => void): () => void {
+  if (canSpeak) speechSynthesis.cancel(); // or the microphone would hear Genie
   const recognition = new Recognition();
   recognition.lang = "en-IN"; // Indian English copes with Hinglish and keeps Latin script
   recognition.interimResults = true;
   let problem: string | undefined;
   recognition.onresult = (e: any) => {
-    const result = e.results[e.results.length - 1];
-    onText(result[0].transcript, result.isFinal);
+    const parts = [...e.results] as any[]; // Chrome splits a sentence while it is still listening
+    onText(parts.map((p) => p[0].transcript).join("").replace(/\s+/g, " ").trim(), parts.every((p) => p.isFinal));
   };
   recognition.onerror = (e: any) => { if (e.error !== "no-speech" && e.error !== "aborted") problem = e.error === "not-allowed" ? "Microphone access is blocked for this site." : "I couldn't hear you. Try again."; };
   recognition.onend = () => onEnd(problem);

@@ -1,10 +1,11 @@
 import type { AgentEvent } from "../server/genie/agent.ts";
 import type { Cart } from "../server/domain/cart.ts";
 import type { History, Order, Preview } from "../server/domain/orders.ts";
+import type { Suggestions as Now } from "../server/domain/suggestions.ts";
 import type { User } from "../server/domain/users.ts";
 
 export type { AgentEvent, Cart, History, Order, Preview, User };
-export interface Suggestions { slot: string; picks: { dish: string; restaurant: string }[]; usual: History["usuals"][number] | null }
+export type Suggestions = Now & { usual: History["usuals"][number] | null };
 export interface GroupView {
   host: string; restaurant: { name: string; cuisine: string };
   items: { name: string; quantity: number; added_by: string }[];

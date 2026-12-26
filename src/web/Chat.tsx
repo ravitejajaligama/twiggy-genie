@@ -14,6 +14,8 @@ const UPDATE_TEXT: Record<string, string> = {
   PLACED: "Order sent to", ACCEPTED: "Order accepted by", PREPARING: "Your food is being cooked at", OUT_FOR_DELIVERY: "Your rider has left", DELIVERED: "Delivered from", CANCELLED: "Order cancelled at",
 };
 
+const WEATHER_TEXT: Record<string, string> = { rain: "raining", snow: "snowing", fog: "foggy", thunderstorm: "stormy" };
+
 export function Chat({ user, updates }: { user: User; updates: OrderUpdate[] }) {
   const [items, setItems] = useState<Item[]>([]);
   const [draft, setDraft] = useState("");
@@ -87,9 +89,11 @@ export function Chat({ user, updates }: { user: User; updates: OrderUpdate[] }) 
           <div className="welcome">
             <h1>What are you hungry for, {user.name.split(" ")[0]}?</h1>
             <p>Name a dish, a mood, a budget or a deadline. English or Hinglish, typed or spoken.</p>
+            {ideas && <p className="hint">{ideas.weather && `${ideas.weather.temperature_c}°C and ${WEATHER_TEXT[ideas.weather.condition] ?? ideas.weather.condition} in ${user.city}. `}{ideas.reason}.
+              {ideas.weather && <> <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather by Open-Meteo</a></>}</p>}
             <div className="ideas">
               {ideas?.usual && <button onClick={() => send(`My usual from ${ideas.usual!.restaurant}`)}>My usual: {ideas.usual.dish}</button>}
-              {ideas?.picks.map((p) => <button key={p.restaurant} onClick={() => send(`${p.dish.replace(/ \(.*\)$/, "")} from ${p.restaurant}`)}>{p.dish.replace(/ \(.*\)$/, "")}<small>{ideas.slot}, {p.restaurant}</small></button>)}
+              {ideas?.picks.map((p) => <button key={p.dish_id} onClick={() => send(`${p.name.replace(/ \(.*\)$/, "")} from ${p.restaurant}`)}>{p.name.replace(/ \(.*\)$/, "")}<small>{rupees(p.price)}, {p.restaurant}</small></button>)}
               <button onClick={() => send("Something spicy under 300 that arrives in 30 minutes")}>Something spicy under ₹300 in 30 minutes</button>
               <button onClick={() => send("Kuch halka chahiye, 250 ke andar")}>Kuch halka chahiye, 250 ke andar</button>
             </div>
