@@ -111,3 +111,13 @@ test("when nothing asked for can be ordered, search offers real dishes that can"
   assert.equal(r.alternatives.length, 3);
   for (const a of r.alternatives) assert.ok((await api(server.url, token, "/api/cart/items", { method: "POST", body: { dish_id: a.dish_id, replace_cart: true } })).item_count);
 });
+
+test("a taste in the query is a filter, not a dish name", async () => {
+  // Regression: "something spicy under 300" was searched as a dish called "spicy" and found nothing.
+  const token = await evalToken(server.url, veg);
+  const spicy = await api(server.url, token, "/api/restaurants?query=spicy&max_price=300");
+  assert.equal(spicy.match, "exact");
+  assert.ok(spicy.total_dishes > 0 && spicy.restaurants.every((r: any) => r.matching_dishes.every((d: any) => d.spice_level >= 3 && d.price <= 300)));
+  const mild = await api(server.url, token, "/api/restaurants?query=light%20dosa");
+  assert.ok(mild.restaurants.every((r: any) => r.matching_dishes.every((d: any) => /Dosa/.test(d.name) && d.spice_level <= 2)));
+});

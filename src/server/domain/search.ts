@@ -27,7 +27,22 @@ export interface SearchResult {
 }
 export interface Alternative { dish_id: string; name: string; price: number; spice_level: number; eta_minutes: number; restaurant: string }
 
-export function search(user: User, input: SearchInput, restaurants: Restaurant[], dishes: Dish[]): SearchResult {
+const TASTES: [RegExp, Pick<SearchInput, "min_spice" | "max_spice">][] = [
+  [/\b(spicy|teekha|teekhi|masaledar)\b/gi, { min_spice: 3 }],
+  [/\b(mild|light|halka|halki)\b/gi, { max_spice: 2 }],
+];
+/** Models sometimes search for a dish called "spicy". No dish is, so a taste in the query becomes the filter it stands for. */
+function readTastes(input: SearchInput): SearchInput {
+  let out = input;
+  for (const [words, filter] of TASTES) {
+    const query = out.query?.replace(words, " ").trim();
+    if (query !== out.query?.trim()) out = { ...filter, ...out, query };
+  }
+  return out;
+}
+
+export function search(user: User, asked: SearchInput, restaurants: Restaurant[], dishes: Dish[]): SearchResult {
+  const input = readTastes(asked);
   const result = find(user, input, restaurants, dishes);
   if (result.total_dishes || !(input.query || input.cuisine)) return result;
   // Drop leading words first ("egg fried rice", "fried rice", "rice"), then the name altogether.

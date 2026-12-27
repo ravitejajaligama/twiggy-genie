@@ -119,7 +119,7 @@ npx -y @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transpo
 npm test
 ```
 
-58 tests: safety rules, message reading, suggestions, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
+59 tests: safety rules, message reading, suggestions, REST, MCP, and Genie driven by a scripted model that tries to misbehave.
 
 ```bash
 npm run eval:traps
@@ -200,7 +200,7 @@ Built with **Claude Code** (Claude Opus 5.6). It wrote most of the code, tests a
 | Part | What AI did | How it was checked |
 |---|---|---|
 | Design | Proposed the three guardrail layers and the confirmation id | Against the brief, then with 15 trap tasks |
-| Backend, MCP server, web app | Wrote the code | 58 tests, traps on the live site, orders placed from Claude Code and MCP Inspector, the web app used in a browser |
+| Backend, MCP server, web app | Wrote the code | 59 tests, traps on the live site, orders placed from Claude Code and MCP Inspector, the web app used in a browser |
 | Evals | Wrote the checker | It judges carts and orders against the raw dataset, not against what the server says |
 | Voice | Wrote it | A synthetic Indian English voice played into Chrome on the live site |
 

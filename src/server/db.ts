@@ -26,6 +26,7 @@ export async function openDb(target: { url?: string; dir?: string } = {}): Promi
 function openPg(url: string): Db {
   const pool = new pg.Pool({ connectionString: url, max: 10 }); // TLS follows sslmode in the URL
   pool.on("error", (error) => console.error("idle postgres client:", error.message));
+  pool.on("connect", (client) => client.on("error", () => {})); // a connection lost mid-transaction fails that query, not the whole process
   return {
     query: async (sql, params) => (await pool.query(sql, params)).rows as any,
     async tx(fn) {
