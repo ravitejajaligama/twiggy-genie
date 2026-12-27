@@ -211,7 +211,19 @@ Where the AI got it wrong, and what changed:
 - The first model choice was often overloaded and once hung for 90 seconds. Genie now uses a lighter model and gives up on a stalled one after about 20 seconds.
 - The order simulator queried the database every second. Together with a host that never sleeps, that would have used up Neon's free hours by mid-January. It now sleeps until an order is due.
 
-Where AI is deliberately not used: deciding whether a dish is safe, reading limits and a "yes" from the user's words, and placing orders. Those are plain code.
+### Where AI decides, and where it must not
+
+| Step | Who decides | Why |
+|---|---|---|
+| Understanding a request, choosing between safe dishes, wording the reply | AI | A wrong guess is cheap: the user sees a preview and can change it |
+| Whether a dish fits the allergies and diet | Code | A mistake can hurt someone |
+| Reading price limits, allergies and a "yes" from the message | Code | It has to give the same answer every time |
+| Whether an order may be placed | Code, and only with a valid confirmation id | A model can be talked out of a rule |
+| Saying yes to an order, and a second yes above ₹2,000 or the budget | The user | It is their money |
+| Changing allergies, diet or address | The user, in the app | No tool lets the AI do it |
+| Accounts, keys, deployment, what gets published | Me | AI-written work went out only after I approved it |
+
+Human checks on the build: I tried voice on the live site myself, read the architecture notes, and ran evals. The tests, traps and evals judge the AI's work against the raw dataset, so it does not mark its own homework.
 
 ## Choices the brief left open
 
